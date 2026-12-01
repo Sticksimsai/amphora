@@ -50,14 +50,17 @@
 </dialog>
 <footer>
   <img src="img/logo-wordmark.svg" alt="Amphora" class="foot-mark">
-  <p class="foot-links"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a></p>
+  <p class="foot-links"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a><a href="status.html">Status</a></p>
   <p class="fine">Boxes are randomised. Expected value is below the box price. HYPE is volatile. Only spend what you can afford to lose. Not available where prohibited.</p>
   <p class="fine dim">Preview build · contracts not yet deployed</p>
 </footer>
 
 <script src="config.js"></script>
+<script src="keccak.js"></script>
+<script src="chain.js"></script>
 <script>
 (async () => {
+  await window.CH.ready;
   const C = window.AMPHORA, $ = (i) => document.getElementById(i), box = C.boxPriceHype, G = ['VII', 'X', 'Ω'];
   const f = (n) => { const s = n.toFixed(4).replace(/0+$/, ''); return (s.split('.')[1] || '').length < 2 ? n.toFixed(2) : s; }, n0 = (n) => Math.round(n).toLocaleString('en');
   const works = (await (await fetch('works.json')).json()).map(([id, title, cls, chapter, material, img]) => ({ id, title, cls, chapter, material, img }));

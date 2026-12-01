@@ -377,3 +377,10 @@ dialog .x { position: absolute; right: 10px; top: 6px; background: none; border:
 .ship .check { display: flex; grid-auto-flow: column; align-items: center; gap: 10px; letter-spacing: .04em; text-transform: none; font-size: 12.5px; color: var(--bone); } .ship .check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .ship .btn { justify-self: start; } .fine.bad { color: #e08a72; min-height: 0; margin: 0; } .fine.bad:empty { display: none; }
 #redeem .d-body h2 { margin-bottom: 14px; } #redeem .d-img img { object-fit: cover; }
+
+/* ── status ─────────────────────────────────────────────────────────── */
+.checks { margin: 28px 0 22px; border-top: 1px solid var(--smoke); }
+.chk { display: grid; grid-template-columns: 22px 150px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--smoke); animation: in .35s both; }
+.chk i { font: 400 13px var(--mono); font-style: normal; color: var(--ash); } .chk.ok i { color: var(--accent); } .chk.bad i, .chk.bad span { color: #e08a72; }
+.chk b { font: 500 10px/1.6 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--bone); } .chk span { font: 400 13px/1.6 var(--sans); color: #c4c1b8; word-break: break-word; }
+@media (max-width: 640px) { .chk { grid-template-columns: 22px minmax(0, 1fr); } .chk span { grid-column: 2; } }

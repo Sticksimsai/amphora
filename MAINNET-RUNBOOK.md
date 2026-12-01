@@ -263,18 +263,43 @@ Any failure stops the launch.
 
 ---
 
-## Site wiring after deploy (added December 2026)
+## Connecting the site (December 2026)
 
-The static site reads four things. Until they are set it shows "Not open yet".
+The site needs ONE value: the GachaMachine address that the deploy script
+prints as `GACHA_ADDRESS`.
 
-1. `web/config.js` → `GACHA`: the GachaMachine address printed by the deploy script.
-2. `web/config.js` → `SHERD`: the ShareCertificate721 address (same deploy).
-3. `web/config.js` → `api`: the backend's public URL. Needed for selling to the
-   Ferryman, redemption orders and live stock on the ladder. Draws, reveals,
-   refunds, "Your Sherds" and the verifier work without it.
-4. `web/artworks.json`: on-chain artworkId → register id. Written by
-   `scripts/induct.ts` at the end of every run (or `scripts/artwork-map.ts`
-   on its own). Commit and push it, or reveals read "Work 12" with no title.
+```bash
+node tools/connect.mjs 0xYourGachaAddress            # checks the chain, writes web/config.js
+node tools/connect.mjs 0x… --api https://api.yours   # also set the backend URL
+node tools/connect.mjs 0x… --testnet                 # point the site at 99801 instead
+git commit -am "Connect the site" && git push        # Render redeploys the site
+```
+
+Then open `/status.html` on the live site. It runs the launch checks in the
+browser: right network, contract present, machine open, odds sum to a million,
+expected value, seed chain committed, every class stocked, work titles
+resolving, backend reachable. Do not take a real draw while any line is red.
+
+What the site reads from that one contract, so nothing else needs configuring:
+the certificate and vault addresses, the box price, the odds, the marks, what
+is in stock, and (through each work's share-token symbol) which register entry
+an on-chain artwork is. `web/artworks.json`, written by `scripts/induct.ts`,
+is a faster path for that last lookup but is no longer required.
+
+The backend needs the same deploy's addresses in its `.env`:
+
+```bash
+cd backend && npx tsx scripts/env-from-gacha.ts 0xYourGachaAddress   # prints GACHA/CERT/VAULT lines
+```
+
+`FACTORY_ADDRESS` and `MINT_ADDRESS` are not reachable from the machine; copy
+those two from the deploy output. The site works for draws, reveals, refunds,
+"Your Sherds" and verification with no backend URL set; selling to the
+Ferryman and redemption need it.
+
+To rehearse without a chain: `python3 tools/mock-rpc.py` and
+`node tools/connect.mjs 0x00000000000000000000000000000000000000aa --rpc http://127.0.0.1:8545`
+(do not commit that config), or add `?preview` to any page.
 
 Registration list: `python3 series1/build-induction.py 0.35` regenerates
 `series1/induction-list.csv` (518 works) from the register at a given box

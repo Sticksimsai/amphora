@@ -1,5 +1,6 @@
 /* Amphora site. No build step, no dependencies. */
-(() => {
+(async () => {
+  await window.CH.ready;       // the contract's own price and odds, when there is one
   const C = window.AMPHORA;
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => { const s = n.toFixed(4).replace(/0+$/, ''); const d = (s.split('.')[1] || '').length; return d < 2 ? n.toFixed(2) : s; };
@@ -11,7 +12,7 @@
   let box = C.boxPriceHype, classes = C.classes.map((k) => ({ ...k }));
 
   // ── the rarities: the published ladder, and what a thousand boxes look like ──
-  const odds = (k) => k.ppm === 0 ? 'Not stocked' : k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(2) + '%' : '1 in ' + Math.round(1e6 / k.ppm).toLocaleString('en');
+  const odds = (k) => k.ppm === 0 || k.stocked === false ? 'Not stocked' : k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(2) + '%' : '1 in ' + Math.round(1e6 / k.ppm).toLocaleString('en');
   let picked = null;
   function renderLadder() {
     let ev = 0; const top = Math.max(...classes.map((k) => k.ppm), 1);
@@ -35,14 +36,6 @@
     $('field-key').innerHTML = classes.map((k, c) => `<i class="d${c}"></i>${n[c]} ${k.name}`).join('<b></b>');
   }
   renderLadder();
-
-  if (C.api) fetch(C.api + '/public/machines').then((r) => r.json()).then((ms) => {
-    const m = ms && ms[0]; if (!m) return;
-    const by = Object.fromEntries(m.tiers.map((t) => [t.name.toUpperCase(), t]));
-    box = m.priceHype;
-    classes = classes.map((k) => { const t = by[k.name.toUpperCase()]; return { ...k, ppm: t && t.available > 0 ? Math.round(t.probability * 1e6) : 0 }; });
-    renderLadder(); captions(); const p = picked; picked = null; pick(p);
-  }).catch(() => {});
 
   // A uniform roll in [0, 1,000,000), walked down the ladder as the contract walks it.
   function roll() {

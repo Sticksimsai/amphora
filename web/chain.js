@@ -6,11 +6,12 @@
   const qs = new URLSearchParams(location.search);
   const preview = qs.has('preview'), stuck = qs.get('preview') === 'stuck';
   const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a || '');
-  const GACHA = preview ? '0x' + 'a1'.repeat(20) : C.GACHA, SHERD = preview ? '0x' + 'b2'.repeat(20) : C.SHERD;
+  const GACHA = preview ? '0x' + 'a1'.repeat(20) : C.GACHA;
   const live = preview || isAddr(C.GACHA);
   const HEX = '0x' + C.chainId.toString(16);
   const SEL = { machines: '0x65a08916', draws: '0x0cc36c36', revealedSeed: '0xa98f6c63', refund: '0x0e38cf0b', open: '0xfc834bcb',
-    balanceOf: '0x70a08231', tokenOfOwnerByIndex: '0x2f745c59', certificateOf: '0xf8cc41b0', redeemed: '0x7ed0f1c1' };
+    certificate: '0x2dbf7b98', vault: '0xfbfa77cf', artworks: '0x4b602673', symbol: '0x95d89b41', odds: '0xad51dd1d', bands: '0x44a408c7', depth: '0x25f256e4',
+    committedHash: '0x9d36b431', seedCursor: '0x3d309e02', ev: '0x2148f18a', nextDrawId: '0x22482f64', totalSupply: '0x18160ddd', balanceOf: '0x70a08231', tokenOfOwnerByIndex: '0x2f745c59', certificateOf: '0xf8cc41b0', redeemed: '0x7ed0f1c1' };
   const BOX_OPENED = '0xbfa3ea46ec2fc50ec02de3ef25c478e4ec16f1a834792a8e600cba47103273f9';
   const w64 = (v) => BigInt(v).toString(16).padStart(64, '0');
   const strip = (h) => h.replace(/^0x/, '');
@@ -28,8 +29,24 @@
     const all = await works();
     if (preview) return all[Number(artworkId) - 1] || null;
     mapP = mapP || fetch('artworks.json').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
-    const id = (await mapP)[String(artworkId)]; return all.find((x) => x.id === id) || null;
+    let id = (await mapP)[String(artworkId)];
+    if (!id) {
+      // No map shipped: ask the chain. Each work's share token carries its register id as its symbol.
+      const key = 'amphora.art.' + C.chainId + '.' + GACHA.slice(2, 10), cache = store.get(key, {});
+      id = cache[artworkId];
+      if (!id) try {
+        const token = '0x' + strip(await call(await vaultAddr(), SEL.artworks + w64(artworkId))).slice(24, 64);
+        id = str(await call(token, SEL.symbol)); if (id) { cache[artworkId] = id; store.set(key, cache); }
+      } catch (e) { /* unnamed for now; the class and mark still show */ }
+    }
+    return all.find((x) => x.id === id) || null;
   }
+  const str = (hexStr) => { const h = strip(hexStr), len = Number(word(h, 1)); return new TextDecoder().decode(fromHex(h.slice(128, 128 + len * 2))); };
+  const addrOf = (hexStr) => '0x' + strip(hexStr).slice(24, 64);
+  let sherdP = null, vaultP = null;
+  /* One address is enough: the machine names its own certificate and vault. */
+  const sherdAddr = () => preview ? Promise.resolve('0x' + 'b2'.repeat(20)) : isAddr(C.SHERD) ? Promise.resolve(C.SHERD) : (sherdP = sherdP || call(GACHA, SEL.certificate).then(addrOf));
+  const vaultAddr = () => (vaultP = vaultP || call(GACHA, SEL.vault).then(addrOf));
 
   // ── a simulated chain, for ?preview only ───────────────────────────────
   function mock() {
@@ -140,6 +157,7 @@
   const seedOf = (seedIndex) => call(GACHA, SEL.revealedSeed + w64(seedIndex));
   const balance = async (a) => BigInt(await read('eth_getBalance', [a || account, 'latest']));
   async function sherds(owner) {
+    const SHERD = await sherdAddr();
     const n = Number(word(await call(SHERD, SEL.balanceOf + w64(owner)), 0)), out = [];
     for (let i = 0; i < n; i++) {
       const id = word(await call(SHERD, SEL.tokenOfOwnerByIndex + w64(owner) + w64(i)), 0);
@@ -154,9 +172,24 @@
   const mine = () => store.get(KEY, []);
   function remember(id, hash) { const a = mine().filter((d) => d.id !== id); a.unshift({ id, hash, at: Date.now() }); store.set(KEY, a.slice(0, 60)); }
 
-  window.CH = { preview, stuck, live, GACHA, SHERD, hasSherd: preview || isAddr(C.SHERD), connect, machine, draw, openBox, refund, seedOf, balance, sherds, classOfValue, workFor, works, mine, rpc,
+  /* When live, the ladder comes from the contract, not from config.js: price,
+     odds, marks and whether each class has stock. Config is the fallback. */
+  let syncError = null;
+  async function sync() {
+    if (!live || preview) return;
+    const id = w64(C.machineId), [m, o, b] = await Promise.all([call(GACHA, SEL.machines + id), call(GACHA, SEL.odds + id), call(GACHA, SEL.bands + id)]);
+    const price = word(m, 0); if (price === 0n) throw new Error('machine ' + C.machineId + ' is not configured');
+    const depth = await Promise.all(C.classes.map((k, i) => call(GACHA, SEL.depth + id + w64(i + 1)).then((d) => word(d, 0)).catch(() => 1n)));
+    C.boxPriceHype = Number(price) / 1e18; C.machineActive = word(m, 1) === 1n;
+    C.classes.forEach((k, i) => { k.ppm = Number(word(o, i + 1)); k.markX = Number(word(b, i + 1)) / Number(price); k.stocked = depth[i] > 0n; });
+    C.fromChain = true;
+  }
+  const ready = Promise.race([sync(), new Promise((r, x) => setTimeout(() => x(new Error('the network did not answer in time')), 6000))]).catch((e) => { syncError = e.message; });
+
+  window.CH = { preview, stuck, live, GACHA, sherdAddr, vaultAddr, ready, SEL, call, word, addrOf, read: (m, p) => read(m, p), get syncError() { return syncError; }, hasSherd: live, connect, machine, draw, openBox, refund, seedOf, balance, sherds, classOfValue, workFor, works, mine, rpc,
     get account() { return account; }, mock: M, DEADLINE: 600, hype: (wei) => Number(wei) / 1e18,
     link: (href) => preview ? href + (href.includes('?') ? '&' : '?') + 'preview' + (stuck ? '=stuck' : '') : href };
+  if (live && !preview) document.querySelectorAll('footer .dim').forEach((e) => { e.textContent = e.textContent.replace(/Preview build · contracts not yet deployed( · )?/, ''); if (!e.textContent.trim()) e.remove(); else e.textContent = e.textContent.replace(/^the/, 'The'); });
   if (preview) { const b = document.createElement('p'); b.className = 'preview-bar'; b.innerHTML = 'Preview on a simulated chain. No wallet, no real HYPE. <a href="' + location.pathname + '">Leave preview</a>'; document.body.prepend(b);
     document.querySelectorAll('a[href]').forEach((a) => { const h = a.getAttribute('href'); if (/^(index|sherds|verify|collection|docs)\.html/.test(h) && a.parentElement !== b) a.setAttribute('href', h.replace(/(\.html)(\?[^#]*)?/, '$1?preview' + (stuck ? '=stuck' : ''))); }); }
 })();

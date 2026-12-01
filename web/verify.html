@@ -58,7 +58,7 @@
 
 <footer>
   <img src="img/logo-wordmark.svg" alt="Amphora" class="foot-mark">
-  <p class="foot-links"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a></p>
+  <p class="foot-links"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a><a href="status.html">Status</a></p>
   <p class="fine">Boxes are randomised. Expected value is below the box price. HYPE is volatile. Only spend what you can afford to lose. Not available where prohibited.</p>
   <p class="fine dim">Preview build · contracts not yet deployed</p>
 </footer>
@@ -67,7 +67,8 @@
 <script src="keccak.js"></script>
 <script src="chain.js"></script>
 <script>
-(() => {
+(async () => {
+  await window.CH.ready;
   const C = window.AMPHORA, { keccak256, fromHex, toHex } = window.K, $ = (i) => document.getElementById(i);
   if (/^0x[0-9a-fA-F]{40}$/.test(C.GACHA)) $('v-note').hidden = true;
   const b32 = (v, name) => { v = v.trim(); if (!/^0x[0-9a-fA-F]{64}$/.test(v)) throw new Error(name + ' must be 0x followed by 64 hex characters.'); return fromHex(v); };

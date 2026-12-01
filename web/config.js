@@ -9,23 +9,23 @@ window.AMPHORA = {
   explorer: 'https://elysium.kinetiq.xyz/explorer',
   bridge: 'https://elysium.kinetiq.xyz/bridge',
 
-  // Hero: a still and a short looping film of the same picture, shown in the arch.
-  // Leave blank to use the bundled fresco. Prefer files committed under img/.
-  // These two currently point at Higgsfield's file host. That is a stopgap:
-  // download both, commit them under img/, and change these to 'img/hero.jpg'
-  // and 'img/hero.mp4' so the site does not depend on someone else's storage.
-  heroImage: 'https://d8j0ntlcm91z4.cloudfront.net/user_38mxUVWFOcVXT8mCZ9tfkU8JtiI/hf_20261111_180214_5fb88722-c468-4d7c-8a99-4944a89e2368.png',
-  heroVideo: 'https://d8j0ntlcm91z4.cloudfront.net/user_38mxUVWFOcVXT8mCZ9tfkU8JtiI/hf_20261111_180348_5bb31511-8218-4143-9223-4814c3d3a174.mp4',
+  // Hero: a still and a short looping film of the same picture.
+  heroImage: 'img/hero.jpg',
+  heroVideo: 'img/hero.mp4',
 
-  // Set after deployment (contracts/script/Deploy.s.sol prints it).
-  GACHA: '',            // GachaMachine address, set at deploy
-  SHERD: '',            // ShareCertificate721 address, set at deploy
+  // ── GOING LIVE: this one line. ─────────────────────────────────────────
+  // Paste the GachaMachine address the deploy script prints (GACHA_ADDRESS).
+  // The site reads everything else from that contract: its certificate and
+  // vault, the box price, the odds, the marks and what is in stock.
+  // Or run:  node tools/connect.mjs 0xYourAddress     Then open /status.html.
+  GACHA: '',
   machineId: 1,
 
-  // Optional: the backend. When set, the ladder is read live from /public/machines.
+  // The backend's public URL. Only selling to the Ferryman and redemption need it.
   api: '',
 
-  // Shown until the chain or the API answers. Marks are ratios of the box price.
+  // Shown until GACHA is set, and as the fallback if the network does not answer.
+  // Once live these are overwritten from the contract. Marks are ratios of the box price.
   boxPriceHype: 0.35,
   classes: [
     { name: 'Mortal', work: 'The Rise and the Fall',   edition: 300, ppm: 978392, markX: 0.7, stars: 0 },
