@@ -187,77 +187,8 @@
     requestAnimationFrame(dust);
   }
 
-  // ── the draw: connect, open a box, wait for it to settle, reveal ────────
-  const CH = window.CH, say = (html) => { $('status').innerHTML = html; };
-  const btn = $('draw'), rv = $('reveal'); let priceWei = null, watching = null;
-  const errText = (e) => e.code === 4001 ? 'Cancelled. Nothing was sent.' : /WrongPayment/.test(e.message || '') ? 'The box price changed. Try again.' : (e.message || 'That did not go through.');
-
-  async function refresh() {
-    if (!CH.account) return;
-    const bal = await CH.balance(); $('wallet').textContent = CH.account.slice(0, 6) + '…' + CH.account.slice(-4);
-    if (!CH.live) { say(`${fmt(CH.hype(bal))} HYPE in this wallet. The amphora is not open yet.`); return; }
-    const m = await CH.machine(); priceWei = m.priceWei;
-    if (!m.active) { btn.disabled = true; btn.textContent = 'Closed'; say(''); return; }
-    if (bal < priceWei + 10n ** 15n) {
-      btn.disabled = false; btn.textContent = 'Get HYPE on Elysium'; btn.onclick = () => open(C.bridge, '_blank', 'noopener');
-      say(`${fmt(CH.hype(bal))} HYPE here. A box needs ${fmt(CH.hype(priceWei))} plus gas.`); return;
-    }
-    btn.disabled = false; btn.textContent = `Draw · ${fmt(CH.hype(priceWei))} HYPE`; btn.onclick = buy;
-    if (!watching) say(`${fmt(CH.hype(bal))} HYPE in this wallet.`);
-  }
-  async function connect() { try { await CH.connect(); await refresh(); resume(); } catch (e) { say(errText(e)); } }
-  async function buy() {
-    try {
-      btn.disabled = true; await refresh(); btn.disabled = true;      // re-read the price: exact amount or it reverts
-      say('Confirm in your wallet. One transaction, nothing to approve first.');
-      stageReveal(); const d = await CH.openBox(priceWei);
-      await watch(d.id);
-    } catch (e) { if (rv.open) rv.close(); say(errText(e)); }
-    finally { refresh().catch(() => {}); }
-  }
-  // The reveal: a sealed card that waits, then turns to the work you drew.
-  function stageReveal() {
-    $('rv-card').className = 'flip sealed waiting'; $('rv-eyebrow').textContent = 'Opening'; $('rv-title').textContent = 'Waiting for the draw';
-    $('rv-facts').innerHTML = ''; $('rv-note').textContent = 'Your box is open. The draw settles in a second transaction, usually within a few seconds.';
-    $('rv-actions').hidden = true; $('rv-refund').hidden = true; if (!rv.open) rv.showModal();
-  }
-  async function watch(id) {
-    watching = id; if (!rv.open) stageReveal();
-    for (;;) {
-      const d = await CH.draw(id);
-      if (d.settled && d.certificateId) { watching = null; return shown(d); }
-      if (d.settled) { watching = null; rv.close(); say(`Draw ${id} was refunded.`); return; }
-      const left = d.openedAt + CH.DEADLINE - Math.floor(Date.now() / 1000);
-      if (left <= 0) {
-        $('rv-eyebrow').textContent = 'Not settled'; $('rv-title').textContent = 'Take your HYPE back';
-        $('rv-note').textContent = 'This draw was not settled within ten minutes. The contract will return the full box price to you now.';
-        const rb = $('rv-refund'); rb.hidden = false; rb.disabled = false; rb.textContent = `Refund ${fmt(CH.hype(d.pricePaid))} HYPE`;
-        rb.onclick = async () => { try { rb.disabled = true; rb.textContent = 'Confirm in your wallet'; await CH.refund(id); watching = null; rv.close(); say(`Refunded. ${fmt(CH.hype(d.pricePaid))} HYPE is back in your wallet.`); refresh(); } catch (e) { rb.disabled = false; rb.textContent = 'Try the refund again'; $('rv-note').textContent = errText(e); } };
-        return;
-      }
-      if (left < CH.DEADLINE - 20) $('rv-note').textContent = `Still waiting. If this is not settled in ${Math.ceil(left / 60)} min you can take the full box price back here.`;
-      await new Promise((r) => setTimeout(r, 1500));
-      if (!rv.open) { say(`Draw ${id} is still settling. <a href="${CH.link('sherds.html')}">Follow it in your Sherds</a>.`); return; }
-    }
-  }
-  async function shown(d) {
-    const k = classes[d.tier - 1] || classes[0], w = await CH.workFor(d.artworkId), mark = box * k.markX;
-    $('rv-art').src = w ? `img/works/m/${w.id}.webp` : slabOf(k.name);
-    const card = $('rv-card'); card.classList.remove('waiting'); card.classList.add('shake');
-    await new Promise((r) => setTimeout(r, still ? 0 : 620));
-    card.classList.remove('shake', 'sealed'); card.classList.add('was'); rv.classList.toggle('won', k.stars > 0);
-    $('rv-eyebrow').textContent = `You drew · ${k.name} ${GRADE[k.name]}`; $('rv-title').textContent = w ? w.title : `Work ${d.artworkId}`;
-    $('rv-facts').innerHTML = [['Mark', `${fmt(mark)} HYPE`], ['Ferryman pays', `${fmt(mark * C.deskRate)} HYPE`], ['Edition', `of ${k.edition}`], ['Draw', `No. ${d.id}`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-    $('rv-note').textContent = 'The Sherd is in your wallet. Keep it, sell it to the Ferryman, or redeem the card once redemption opens.';
-    $('rv-verify').href = CH.link(`verify.html?draw=${d.id}`); $('rv-sherds').href = CH.link('sherds.html'); $('rv-actions').hidden = false; say('');
-  }
-  // A draw left unsettled by a closed tab is picked up again.
-  async function resume() {
-    if (!CH.live || watching) return;
-    for (const r of CH.mine().slice(0, 3)) { const d = await CH.draw(r.id).catch(() => null); if (d && d.exists && !d.settled && d.user.toLowerCase() === CH.account.toLowerCase()) { say(`Draw ${r.id} has not settled yet.`); return watch(r.id); } }
-  }
-  $('rv-x').onclick = () => rv.close(); $('rv-again').onclick = () => { rv.close(); buy(); };
-  $('wallet').onclick = connect;
-  if (CH.live) { btn.disabled = false; btn.textContent = 'Connect to draw'; btn.onclick = connect; }
-  else say('Not open yet. <a href="index.html?preview">Walk through a draw on a simulated chain</a>.');
+  // Drawing happens on its own page; here the buttons only say whether it is open.
+  const CH = window.CH, go = $('draw');
+  go.textContent = CH.live ? `Open a box · ${fmt(box)} HYPE` : 'Opening soon';
+  $('status').innerHTML = CH.live ? '' : 'Not open yet. <a href="open.html?preview">Walk through a draw on a simulated chain</a>.';
 })();

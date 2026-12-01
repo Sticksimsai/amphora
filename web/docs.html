@@ -18,7 +18,7 @@
     <a href="docs.html" aria-current="page">Docs</a>
     <a href="verify.html">Verify</a>
   </nav>
-  <a class="btn" href="index.html">Draw</a>
+  <a class="btn" href="open.html">Open a box</a>
 </header>
 
 <main class="doc">
@@ -33,7 +33,7 @@
     <a href="#refund">If a draw never settles</a>
     <a href="#sherd">What a Sherd is</a>
     <a href="#ferryman">The Ferryman</a>
-    <a href="#redeem">Redeeming the object</a>
+    <a href="#redeem">Physical cards</a>
     <a href="#collection">The collection</a>
     <a href="#chain">Network and contracts</a>
     <a href="#risk">Risks</a>
@@ -138,14 +138,9 @@ work   = keccak256(result, "ART") % total weight of the class</code></pre>
 
     <section id="redeem">
       <h2>Redeeming the object</h2>
-      <p>Any Sherd can be redeemed for a sealed card with a chip inside and a signed certificate of authenticity. You redeem from <a href="sherds.html">Your Sherds</a>: give a shipping address, sign a message with your wallet, and the order is placed.</p>
-      <ul>
-        <li><b>It is permanent.</b> The moment the order is placed, the Sherd is locked to its card. It cannot be sold to the Ferryman, sent, or sold to anyone else, and this cannot be reversed, even if delivery goes wrong.</li>
-        <li><b>Only the holder can do it.</b> The request must be signed by the wallet that holds the Sherd.</li>
-        <li><b>The Sherd stays in your wallet</b> as the card's on-chain record.</li>
-        <li>You can follow an order from placed to delivered on the same page.</li>
-      </ul>
-      <p class="note">Redemption is not open yet. Shipping costs, regions and timings will be published here before it opens.</p>
+      <p class="note"><b>Coming soon.</b> Physical cards and shipping are not open yet.</p>
+      <p>The plan: any Sherd can be redeemed for a sealed card with a chip inside and a signed certificate of authenticity, shipped to you. Redeeming will be permanent: the Sherd is locked to its card and can no longer be sold to the Ferryman, sent, or sold to anyone else.</p>
+      <p>Shipping costs, regions and timings will be published here before it opens. Until then a Sherd can be kept, sent, or sold to the Ferryman.</p>
     </section>
 
     <section id="collection">
@@ -206,6 +201,7 @@ work   = keccak256(result, "ART") % total weight of the class</code></pre>
 <script src="config.js"></script>
 <script src="keccak.js"></script>
 <script src="chain.js"></script>
+<script src="fx.js"></script>
 <script>
 (async () => {
   await window.CH.ready;

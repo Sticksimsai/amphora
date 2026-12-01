@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open a box · Amphora</title>
+<meta name="description" content="Break the seal on the amphora and draw a numbered fragment.">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="sub vault-page">
+<header class="bar solid">
+  <a class="brand" href="index.html" aria-label="Amphora"><img src="img/logo-wordmark.svg" alt="Amphora"></a>
+  <nav>
+    <a href="index.html#machine">Rarities</a>
+    <a href="collection.html">Collection</a>
+    <a href="sherds.html">Your Sherds</a>
+    <a href="docs.html">Docs</a>
+    <a href="verify.html">Verify</a>
+  </nav>
+  <button class="btn" id="wallet">Connect</button>
+</header>
+
+<main class="vault" id="vault">
+  <div class="v-film" aria-hidden="true">
+    <img id="v-still" src="img/amphora.jpg" alt="">
+    <video id="v-idle" muted loop playsinline preload="auto" poster="img/amphora.jpg"></video>
+    <video id="v-open" muted playsinline preload="auto"></video>
+  </div>
+  <div class="v-veil" aria-hidden="true"></div>
+  <canvas id="v-sparks" aria-hidden="true"></canvas>
+  <div class="v-flash" id="v-flash" aria-hidden="true"></div>
+
+  <section class="v-console" id="v-console">
+    <p class="eyebrow">Season I · The Fractured Fresco</p>
+    <h1>Break the <em>seal</em></h1>
+    <p class="copy">One box, one numbered fragment. The odds were fixed on-chain before you arrived.</p>
+    <dl class="v-facts">
+      <div><dt>Box</dt><dd><span id="o-price">0.35</span> HYPE</dd></div>
+      <div><dt>Mortal</dt><dd id="o-c0"></dd></div>
+      <div><dt>Hero</dt><dd id="o-c1"></dd></div>
+      <div><dt>Olympian</dt><dd id="o-c2"></dd></div>
+    </dl>
+    <div class="actions"><button class="btn primary" id="draw" disabled>Opening soon</button><a class="btn ghost" href="index.html#machine">The rarities</a></div>
+    <p class="fine left" id="status" role="status"></p>
+  </section>
+
+  <section class="v-wait" id="v-wait" hidden><p class="eyebrow" id="w-eyebrow">The seal is broken</p><p class="fine" id="w-note" role="status">Settling your draw.</p><button class="btn" id="w-refund" hidden></button></section>
+
+  <section class="v-risen" id="v-risen" hidden aria-live="polite">
+    <div class="rise-card">
+      <i class="rays" aria-hidden="true"></i>
+      <div class="flip sealed" id="o-card" data-tilt="14">
+        <div class="face back"><img src="img/slab-back.webp" alt=""></div>
+        <div class="face front"><span class="slab"><img class="art" id="o-art" alt=""><img class="case" id="o-case" src="img/frame-mortal.webp" alt=""></span><i class="sheen" aria-hidden="true"></i></div>
+        <i class="glare" aria-hidden="true"></i>
+      </div>
+    </div>
+    <div class="rise-body">
+      <p class="eyebrow" id="o-eyebrow"></p>
+      <h2 id="o-title"></h2>
+      <dl id="o-facts"></dl>
+      <div class="actions"><button class="btn primary" id="o-again">Open another</button><a class="btn ghost" id="o-sherds" href="sherds.html">Your Sherds</a><a class="btn ghost" id="o-verify" href="verify.html">Verify</a></div>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="keccak.js"></script>
+<script src="chain.js"></script>
+<script src="fx.js"></script>
+<script src="open.js"></script>
+</body>
+</html>

@@ -18,7 +18,7 @@
     <a href="docs.html">Docs</a>
     <a href="verify.html">Verify</a>
   </nav>
-  <a class="btn" href="index.html">Draw</a>
+  <a class="btn" href="open.html">Open a box</a>
 </header>
 
 <main class="coll">
@@ -79,6 +79,7 @@
 <script src="config.js"></script>
 <script src="keccak.js"></script>
 <script src="chain.js"></script>
+<script src="fx.js"></script>
 <script>
 (async () => {
   await window.CH.ready;
@@ -86,16 +87,16 @@
   const f = (n) => { const s = n.toFixed(4).replace(/0+$/, ''); return (s.split('.')[1] || '').length < 2 ? n.toFixed(2) : s; }, msg = (t) => { $('s-msg').textContent = t; };
   const err = (e) => e.code === 4001 ? 'Cancelled. Nothing was sent.' : (e.message || 'That did not go through.');
   const canSell = CH.preview || !!C.api;
-  let canRedeem = CH.preview, orders = [];
+  let canRedeem = false, orders = [];   // physical cards are not open yet; set C.redemptionOpen to enable
   let price = null, list = [];
 
   async function load() {
     const me = CH.account; price = (await CH.machine()).priceWei;
     list = CH.hasSherd ? await CH.sherds(me) : [];
-    if (CH.preview) orders = CH.mock.orders();
+    if (CH.preview) { orders = CH.mock.orders(); canRedeem = !!C.redemptionOpen; }
     else if (C.api) {
       orders = await fetch(`${C.api}/redeem/orders/${me}`).then((r) => r.ok ? r.json() : []).catch(() => []);
-      if (list[0]) canRedeem = await fetch(`${C.api}/redeem/eligibility/${list[0].id}`).then((r) => r.json()).then((j) => !!j.open).catch(() => false);
+      if (C.redemptionOpen && list[0]) canRedeem = await fetch(`${C.api}/redeem/eligibility/${list[0].id}`).then((r) => r.json()).then((j) => !!j.open).catch(() => false);
     }
     for (const s of list) { s.cls = CH.classOfValue(s.mintValueWei, price); s.work = await CH.workFor(s.artworkId); s.mark = CH.hype(s.mintValueWei); }
     const total = list.reduce((a, s) => a + s.mark, 0), sellable = list.filter((s) => !s.redeemed).reduce((a, s) => a + s.mark, 0);
@@ -103,9 +104,9 @@
     $('s-connect').hidden = true; $('s-tally').hidden = false;
     $('s-tally').innerHTML = [['Sherds', list.length], ['Total mark', f(total) + ' HYPE'], ['Ferryman would pay', f(sellable * C.deskRate) + ' HYPE'], ['Wallet', f(CH.hype(await CH.balance())) + ' HYPE']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     $('s-grid').innerHTML = list.map((s, i) => { const k = C.classes[s.cls];
-      return `<article class="tile c${s.cls}" style="--i:${i * 40}ms"><img src="${s.work ? `img/works/t/${s.work.id}.webp` : `img/slab-${k.name.toLowerCase()}.webp`}" alt="" loading="lazy">` +
+      return `<article class="tile c${s.cls}" style="--i:${i * 40}ms">${s.work ? `<span class="slab" data-tilt="10"><img class="art" src="img/works/t/${s.work.id}.webp" alt=""><img class="case" src="img/frame-${k.name.toLowerCase()}.webp" alt=""><i class="glare"></i></span>` : `<img src="img/slab-${k.name.toLowerCase()}.webp" alt="">`}` +
         `<span class="cap"><b>${s.work ? s.work.title : 'Work ' + s.artworkId}</b><i>${k.name} ${G[s.cls]} · No. ${s.serial} of ${k.edition}</i><i>Sherd ${s.id} · mark ${f(s.mark)} HYPE</i></span>` +
-        `<div class="acts" data-id="${s.id}">${s.redeemed ? '<span class="tag">Redeemed · bound to its card</span>' : `<button class="btn sm" data-sell="${s.id}" ${canSell ? '' : 'disabled'}>${canSell ? `Sell · ${f(s.mark * C.deskRate)} HYPE` : 'Ferryman not open'}</button><button class="btn sm ghost" data-redeem="${s.id}" ${canRedeem ? '' : 'disabled'}>${canRedeem ? 'Redeem the card' : 'Redemption not open'}</button>`}</div></article>`; }).join('') ||
+        `<div class="acts" data-id="${s.id}">${s.redeemed ? '<span class="tag">Redeemed · bound to its card</span>' : `<button class="btn sm" data-sell="${s.id}" ${canSell ? '' : 'disabled'}>${canSell ? `Sell · ${f(s.mark * C.deskRate)} HYPE` : 'Ferryman not open'}</button>${canRedeem ? `<button class="btn sm ghost" data-redeem="${s.id}">Redeem the card</button>` : '<span class="tag">Physical card · coming soon</span>'}`}</div></article>`; }).join('') ||
       `<p class="fine left">Nothing here yet. <a href="${CH.link('index.html')}">Draw a fragment</a>.</p>`;
     $('s-orders').hidden = orders.length === 0;
     $('s-otable').innerHTML = '<thead><tr><th>Order</th><th>Sherd</th><th>Placed</th><th>Status</th><th>Tracking</th></tr></thead><tbody>' + orders.map((o) => `<tr><td>No. ${o.id}</td><td>${o.token_id}</td><td>${new Date(o.created_at).toLocaleDateString('en-GB', { dateStyle: 'medium' })}</td><td>${STATUS[o.status] || o.status}</td><td>${o.tracking ? `${o.carrier || ''} ${o.tracking}` : ''}</td></tr>`).join('') + '</tbody>';

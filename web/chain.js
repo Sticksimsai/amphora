@@ -191,5 +191,5 @@
     link: (href) => preview ? href + (href.includes('?') ? '&' : '?') + 'preview' + (stuck ? '=stuck' : '') : href };
   if (live && !preview) document.querySelectorAll('footer .dim').forEach((e) => { e.textContent = e.textContent.replace(/Preview build · contracts not yet deployed( · )?/, ''); if (!e.textContent.trim()) e.remove(); else e.textContent = e.textContent.replace(/^the/, 'The'); });
   if (preview) { const b = document.createElement('p'); b.className = 'preview-bar'; b.innerHTML = 'Preview on a simulated chain. No wallet, no real HYPE. <a href="' + location.pathname + '">Leave preview</a>'; document.body.prepend(b);
-    document.querySelectorAll('a[href]').forEach((a) => { const h = a.getAttribute('href'); if (/^(index|sherds|verify|collection|docs)\.html/.test(h) && a.parentElement !== b) a.setAttribute('href', h.replace(/(\.html)(\?[^#]*)?/, '$1?preview' + (stuck ? '=stuck' : ''))); }); }
+    document.querySelectorAll('a[href]').forEach((a) => { const h = a.getAttribute('href'); if (/^(index|open|sherds|verify|collection|docs)\.html/.test(h) && a.parentElement !== b) a.setAttribute('href', h.replace(/(\.html)(\?[^#]*)?/, '$1?preview' + (stuck ? '=stuck' : ''))); }); }
 })();

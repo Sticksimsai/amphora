@@ -18,7 +18,7 @@
     <a href="docs.html">Docs</a>
     <a href="verify.html">Verify</a>
   </nav>
-  <a class="btn" href="index.html">Draw</a>
+  <a class="btn" href="open.html">Open a box</a>
 </header>
 
 <main class="coll">
@@ -58,6 +58,7 @@
 <script src="config.js"></script>
 <script src="keccak.js"></script>
 <script src="chain.js"></script>
+<script src="fx.js"></script>
 <script>
 (async () => {
   await window.CH.ready;
@@ -77,7 +78,7 @@
     shown = works.filter((w) => (cls < 0 || w.cls === cls) && (!chapter || w.chapter === chapter) && (!s || w.title.toLowerCase().includes(s)));
     $('c-count').textContent = shown.length === works.length ? `${works.length} works.` : `Showing ${shown.length} of ${works.length}.`;
     $('grid').innerHTML = shown.slice(0, limit).map((w, i) => `<button class="tile c${w.cls}" data-i="${i}" style="--i:${Math.min(i % 60, 24) * 22}ms">` +
-      (w.img ? `<img src="img/works/t/${w.id}.webp" alt="" loading="lazy" width="300" height="400">` : '<span class="pending">Image to come</span>') +
+      `<span class="slab" data-tilt="10"><img class="art" src="img/works/t/${w.id}.webp" alt="" decoding="async"><img class="case" src="img/frame-${C.classes[w.cls].name.toLowerCase()}.webp" alt="" loading="lazy"><i class="glare"></i></span>` +
       `<span class="cap"><b>${w.title}</b><i>${C.classes[w.cls].name} ${G[w.cls]} · ${f(box * C.classes[w.cls].markX)} HYPE</i></span></button>`).join('');
     $('empty').hidden = shown.length > 0; $('more').hidden = shown.length <= limit;
     if (!$('more').hidden) $('more').textContent = `Show more (${shown.length - limit} left)`;

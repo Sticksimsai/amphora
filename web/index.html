@@ -27,7 +27,7 @@
     <a href="docs.html">Docs</a>
     <a href="verify.html">Verify</a>
   </nav>
-  <button class="btn" id="wallet">Connect</button>
+  <a class="btn" href="open.html">Open a box</a>
 </header>
 
 <main id="top">
@@ -46,16 +46,16 @@
       <h1>Draw a <em>fragment</em></h1>
       <p class="copy">One box, one numbered fragment of a real work. The odds are on-chain before anyone opens anything, and the Ferryman buys back whatever you draw at 80% of its mark.</p>
       <div class="actions">
-        <button class="btn primary" id="draw" disabled>Opening soon</button>
+        <a class="btn primary" id="draw" href="open.html">Opening soon</a>
         <a class="btn ghost" href="#machine">See the rarities</a>
       </div>
       <p class="meta note" id="status" role="status"></p>
     </div>
 
     <div class="float" id="float" aria-label="Three slabs from the season">
-      <figure class="card c-hero" data-class="Hero" tabindex="0"><img src="img/slab-hero.webp" alt="A Hero slab, grade X" draggable="false"><figcaption></figcaption></figure>
-      <figure class="card c-mortal" data-class="Mortal" tabindex="0"><img src="img/slab-mortal.webp" alt="A Mortal slab, grade VII" draggable="false"><figcaption></figcaption></figure>
-      <figure class="card c-olympian" data-class="Olympian" tabindex="0"><img src="img/slab-olympian.webp" alt="An Olympian slab, grade Omega" draggable="false"><figcaption></figcaption></figure>
+      <figure class="card c-hero" data-class="Hero" tabindex="0" data-tilt><img src="img/slab-hero.webp" alt="A Hero slab, grade X" draggable="false"><figcaption></figcaption></figure>
+      <figure class="card c-mortal" data-class="Mortal" tabindex="0" data-tilt><img src="img/slab-mortal.webp" alt="A Mortal slab, grade VII" draggable="false"><figcaption></figcaption></figure>
+      <figure class="card c-olympian" data-class="Olympian" tabindex="0" data-tilt><img src="img/slab-olympian.webp" alt="An Olympian slab, grade Omega" draggable="false"><figcaption></figcaption></figure>
     </div>
   </div>
 
@@ -83,7 +83,7 @@
         <i class="rays" aria-hidden="true"></i><i class="pool" aria-hidden="true"></i>
         <div class="lift">
           <div class="flip" id="demo">
-            <div class="face back"><img src="img/card-back.jpg" alt="" draggable="false"></div>
+            <div class="face back"><img src="img/slab-back.webp" alt="" draggable="false"></div>
             <div class="face front"><img id="demo-slab" src="img/slab-olympian.webp" alt="" draggable="false"><i class="sheen" aria-hidden="true"></i></div>
           </div>
         </div>
@@ -138,7 +138,7 @@
   <img class="shard s-left" src="img/shard-pegasus.webp" alt="" aria-hidden="true" loading="lazy">
   <div class="head rise">
     <h2>Hold it, <em>and it answers</em></h2>
-    <p class="copy">Any Sherd can be redeemed as a sealed card with a chip inside and a signed certificate. Redeeming binds the certificate to the card for good: one number, one object.</p>
+    <p class="copy">Coming soon: any Sherd redeemed as a sealed card with a chip inside and a signed certificate, shipped to you. Redeeming will bind the certificate to the card for good: one number, one object.</p>
   </div>
   <div class="shelf rise">
     <img class="cert" src="img/certificate.jpg" alt="An Amphora certificate: the work's slab over an antique mural, with its edition number and serial" loading="lazy" data-tilt>
@@ -160,32 +160,10 @@
   <p class="fine dim">Preview build · contracts not yet deployed · the wall painting is a generated backdrop, not a work in the collection</p>
 </footer>
 
-<dialog id="reveal" class="reveal" aria-labelledby="rv-title">
-  <button class="x" id="rv-x" aria-label="Close">×</button>
-  <div class="rv-stage">
-    <i class="rays" aria-hidden="true"></i>
-    <div class="flip sealed" id="rv-card">
-      <div class="face back"><img src="img/card-back.jpg" alt=""></div>
-      <div class="face front"><img id="rv-art" src="img/card-back.jpg" alt=""><i class="sheen" aria-hidden="true"></i></div>
-    </div>
-  </div>
-  <div class="d-body">
-    <p class="eyebrow" id="rv-eyebrow"></p>
-    <h2 id="rv-title"></h2>
-    <dl id="rv-facts"></dl>
-    <p class="fine left" id="rv-note" role="status"></p>
-    <button class="btn" id="rv-refund" hidden></button>
-    <div class="actions" id="rv-actions" hidden>
-      <button class="btn" id="rv-again">Draw again</button>
-      <a class="btn ghost" id="rv-sherds" href="sherds.html">Your Sherds</a>
-      <a class="btn ghost" id="rv-verify" href="verify.html">Verify</a>
-    </div>
-  </div>
-</dialog>
-
 <script src="config.js"></script>
 <script src="keccak.js"></script>
 <script src="chain.js"></script>
+<script src="fx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
