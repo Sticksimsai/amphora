@@ -6,7 +6,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const vault = $('vault'), idle = $('v-idle'), film = $('v-open'), btn = $('draw'), say = (h) => { $('status').innerHTML = h; };
   const errText = (e) => e.code === 4001 ? 'Cancelled. Nothing was sent.' : /WrongPayment/.test(e.message || '') ? 'The box price changed. Try again.' : (e.message || 'That did not go through.');
-  const box = () => C.boxPriceHype, state = (s) => { vault.dataset.state = s; };
+  const box = () => C.boxPriceHype, state = (s) => { vault.dataset.state = s; document.body.classList.toggle('locked', s !== 'idle'); if (s !== 'idle') scrollTo(0, 0); };
   let priceWei = null, busy = false;
 
   $('o-price').textContent = fmt(box());
@@ -95,17 +95,42 @@
     state('risen'); film.classList.remove('on'); vault.classList.remove('glow');           // the light fades and the card is there, sealed
     await sleep(still ? 0 : 1100); card.classList.add('shake'); await sleep(still ? 0 : 560);
     card.classList.remove('shake', 'sealed'); card.classList.add('was');                    // it turns
+    dispatchEvent(new Event('amphora:drawn'));
     if (k.stars) sparks(k.stars === 2 ? 220 : 90, k.stars === 2 ? '200,246,231' : '236,222,196');
     say('');
   }
   function reset() { state('idle'); $('v-wait').hidden = true; $('v-risen').hidden = true; film.classList.remove('on'); film.pause(); vault.classList.remove('glow', 'won'); }
   $('o-again').onclick = () => { reset(); buy(); };
+  $('o-close').onclick = () => { reset(); refresh().catch(() => {}); };
 
   // A draw left unsettled by a closed tab is picked up again, without the film.
   async function resume() {
     if (!CH.live || busy) return;
     for (const r of CH.mine().slice(0, 3)) { const d = await CH.draw(r.id).catch(() => null); if (d && d.exists && !d.settled && d.user.toLowerCase() === CH.account.toLowerCase()) { busy = true; try { await run(r.id, false); } finally { busy = false; } return; } }
   }
+  // ── below the vault: what is inside, who is drawing, what a box costs ───
+  const L = window.LIVE, works = await CH.works(), per = C.classes.map((k, i) => works.filter((w) => w.cls === i).length);
+  let ev = 0; C.classes.forEach((k) => { ev += box() * k.markX * k.ppm / 1e6; });
+  const odds = (k) => k.stocked === false ? 'Not stocked' : k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(2) + '%' : '1 in ' + Math.round(1e6 / k.ppm).toLocaleString('en');
+  const face = (cls) => { const p = works.filter((w) => w.cls === cls); return p[Math.floor(Math.random() * p.length)]; };
+  $('o-classes').innerHTML = C.classes.map((k, i) => { const w = face(i), mark = box() * k.markX;
+    return `<article class="class-card c${i} ease-in"><div class="cc-slab" data-tilt="12" data-cls="${i}">${L.slab(w, i, 'm')}<i class="glare"></i></div>` +
+      `<div class="cc-body"><p class="eyebrow">Grade ${G[i]}</p><h3>${k.name}</h3><p class="cc-odds">${odds(k)}</p>` +
+      `<dl><div><dt>Mark</dt><dd>${fmt(mark)} HYPE</dd></div><div><dt>Ferryman pays</dt><dd>${fmt(mark * C.deskRate)} HYPE</dd></div><div><dt>Works</dt><dd>${per[i]}</dd></div><div><dt>Edition each</dt><dd>${k.edition}</dd></div><div class="cc-stock" hidden><dt>Stocked value</dt><dd></dd></div></dl>` +
+      `<i class="cc-bar" style="--w:${Math.max(3, Math.sqrt(k.ppm / 1e6) * 100).toFixed(1)}%"></i></div></article>`; }).join('');
+  // each class card shows a different work every few seconds
+  if (!still) setInterval(() => { const i = Math.floor(Math.random() * C.classes.length), el = document.querySelector(`.cc-slab[data-cls="${i}"] .art`), w = face(i); if (!el || document.hidden) return; el.classList.add('swap'); setTimeout(() => { el.src = `img/works/m/${w.id}.webp`; el.classList.remove('swap'); }, 380); }, 3200);
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } }), { threshold: 0.15 });
+  document.querySelectorAll('.class-card, .o-sec .head, .ticket, .feed').forEach((e) => { e.classList.add('ease-in'); io.observe(e); });
+  $('b-price').textContent = $('t-price').textContent = fmt(box()); $('b-ev').textContent = $('t-ev').textContent = fmt(ev); $('b-rate').textContent = Math.round(C.deskRate * 100);
+  const marks = C.classes.map((k) => box() * k.markX); $('t-low').textContent = fmt(Math.min(...marks)); $('t-high').textContent = fmt(Math.max(...marks)); $('t-floor').textContent = fmt(Math.min(...marks) * C.deskRate);
+  $('m-count').textContent = works.length; L.marquee($('o-marquee'));
+  $('f-note').textContent = CH.preview ? 'These are simulated: this is the preview.' : CH.live ? '' : 'Nothing has been opened yet.';
+  const feed = L.feed($('o-feed'), { n: 9, onTotal: (t) => { L.count($('b-opened'), t); CH.issued().then((n) => L.count($('b-issued'), n)).catch(() => {}); } });
+  CH.stock().then((s) => s.forEach((v, i) => { if (v === null) return; const el = document.querySelectorAll('.cc-stock')[i]; el.hidden = false; el.querySelector('dd').textContent = v > 0 ? fmt(v) + ' HYPE' : 'None'; })).catch(() => {});
+  $('t-go').onclick = () => { scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); setTimeout(() => btn.click(), still ? 0 : 500); };
+  window.addEventListener('amphora:drawn', () => feed.refresh());
+
   state('idle'); $('wallet').onclick = connect;
   if (CH.live) { btn.disabled = false; btn.textContent = 'Connect to open'; btn.onclick = connect; if (CH.preview) connect(); }
   else say('Not open yet. <a href="open.html?preview">Walk through a draw on a simulated chain</a>.');

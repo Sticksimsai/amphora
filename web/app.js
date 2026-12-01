@@ -187,6 +187,11 @@
     requestAnimationFrame(dust);
   }
 
+  // The shelf of works, and the feed of draws once there is a machine to read.
+  const L = window.LIVE;
+  window.CH.works().then((w) => { $('m-count').textContent = w.length; }); L.marquee($('h-marquee'));
+  if (window.CH.live) { $('latest').hidden = false; $('latest-go').href = window.CH.link('open.html'); L.feed($('h-feed'), { n: 6 }); }
+
   // Drawing happens on its own page; here the buttons only say whether it is open.
   const CH = window.CH, go = $('draw');
   go.textContent = CH.live ? `Open a box · ${fmt(box)} HYPE` : 'Opening soon';

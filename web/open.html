@@ -60,15 +60,64 @@
       <p class="eyebrow" id="o-eyebrow"></p>
       <h2 id="o-title"></h2>
       <dl id="o-facts"></dl>
-      <div class="actions"><button class="btn primary" id="o-again">Open another</button><a class="btn ghost" id="o-sherds" href="sherds.html">Your Sherds</a><a class="btn ghost" id="o-verify" href="verify.html">Verify</a></div>
+      <div class="actions"><button class="btn primary" id="o-again">Open another</button><a class="btn ghost" id="o-sherds" href="sherds.html">Your Sherds</a><a class="btn ghost" id="o-verify" href="verify.html">Verify</a><button class="btn ghost" id="o-close">Back to the vault</button></div>
     </div>
   </section>
 </main>
+
+<a class="v-cue" href="#inside" id="v-cue" aria-label="What is inside">What is inside<i></i></a>
+
+<section class="band" id="o-band" aria-label="The machine now">
+  <div><dt>Boxes opened</dt><dd id="b-opened">0</dd></div>
+  <div><dt>Sherds issued</dt><dd id="b-issued">0</dd></div>
+  <div><dt>Box price</dt><dd><span id="b-price">0.35</span> HYPE</dd></div>
+  <div><dt>Expected value</dt><dd><span id="b-ev">0.259</span> HYPE</dd></div>
+  <div><dt>Ferryman pays</dt><dd><span id="b-rate">80</span>% of mark</dd></div>
+</section>
+
+<section class="block o-sec" id="inside">
+  <div class="head"><h2>Inside the <em>amphora</em></h2><p class="copy">Every box holds one of three classes. The class decides the mark; the work inside the class is drawn from everything stocked.</p></div>
+  <div class="classes" id="o-classes"></div>
+</section>
+
+<section class="block o-sec" id="draws">
+  <div class="head"><h2>Latest <em>draws</em></h2><p class="copy">Read from the machine as they settle. <span id="f-note"></span></p></div>
+  <div class="o-two">
+    <ol class="feed" id="o-feed" aria-live="off"></ol>
+    <aside class="ticket">
+      <p class="eyebrow">One box</p>
+      <p class="t-price"><span id="t-price">0.35</span><small>HYPE</small></p>
+      <dl>
+        <div><dt>You receive</dt><dd>1 Sherd</dd></div>
+        <div><dt>Average mark</dt><dd><span id="t-ev">0.259</span> HYPE</dd></div>
+        <div><dt>Lowest mark</dt><dd><span id="t-low">0.245</span> HYPE</dd></div>
+        <div><dt>Highest mark</dt><dd><span id="t-high">2.45</span> HYPE</dd></div>
+        <div><dt>Ferryman floor</dt><dd><span id="t-floor">0.196</span> HYPE</dd></div>
+        <div><dt>Not settled in 10 min</dt><dd>Full refund</dd></div>
+      </dl>
+      <button class="btn primary" id="t-go">Break the seal</button>
+      <p class="fine left">On average a box returns less than it costs. <a href="docs.html#ev">The working</a></p>
+    </aside>
+  </div>
+</section>
+
+<section class="o-sec shelf-sec">
+  <div class="block head"><h2><span id="m-count">518</span> works could be <em>inside</em></h2><p class="copy"><a href="collection.html">See the whole collection</a></p></div>
+  <div class="marquee" id="o-marquee"></div>
+</section>
+<footer>
+  <img src="img/logo-wordmark.svg" alt="Amphora" class="foot-mark">
+  <p class="foot-links"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a><a href="status.html">Status</a></p>
+  <p class="fine">Boxes are randomised. Expected value is below the box price. HYPE is volatile. Only spend what you can afford to lose. Not available where prohibited.</p>
+  <p class="fine dim">Preview build · contracts not yet deployed</p>
+</footer>
+
 
 <script src="config.js"></script>
 <script src="keccak.js"></script>
 <script src="chain.js"></script>
 <script src="fx.js"></script>
+<script src="live.js"></script>
 <script src="open.js"></script>
 </body>
 </html>
