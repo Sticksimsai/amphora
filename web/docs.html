@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Amphora</title>
+<meta name="description" content="How Amphora works: the odds, the expected value, the draw, refunds, the Ferryman and the risks.">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="sub">
+<header class="bar solid">
+  <a class="brand" href="index.html" aria-label="Amphora"><img src="img/logo-wordmark.svg" alt="Amphora"></a>
+  <nav>
+    <a href="index.html#machine">Rarities</a>
+    <a href="docs.html" aria-current="page">Docs</a>
+    <a href="verify.html">Verify</a>
+  </nav>
+  <a class="btn" href="index.html">Draw</a>
+</header>
+
+<main class="doc">
+  <aside class="toc" aria-label="Contents">
+    <p class="eyebrow">Docs</p>
+    <a href="#start">Start here</a>
+    <a href="#buy">Buying a box</a>
+    <a href="#odds">The odds</a>
+    <a href="#calc">Odds calculator</a>
+    <a href="#ev">Expected value</a>
+    <a href="#draw">How a draw is decided</a>
+    <a href="#refund">If a draw never settles</a>
+    <a href="#sherd">What a Sherd is</a>
+    <a href="#ferryman">The Ferryman</a>
+    <a href="#redeem">Redeeming the object</a>
+    <a href="#collection">The collection</a>
+    <a href="#chain">Network and contracts</a>
+    <a href="#risk">Risks</a>
+    <a href="#faq">Questions</a>
+  </aside>
+
+  <article>
+    <p class="eyebrow">Documentation</p>
+    <h1>How Amphora <em>works</em></h1>
+    <p class="lede">Every number on this page is either read from the contract or derived from it. Where something is not live yet, it says so.</p>
+    <p class="note" id="live-note"></p>
+
+    <section id="start">
+      <h2>Start here</h2>
+      <p>Amphora sells sealed boxes. Each box holds one <b>Sherd</b>: a numbered certificate for one fragment of a work in the Amphora collection. Which class of fragment you get is decided by a draw whose odds are fixed on-chain before anyone opens anything.</p>
+      <p>Three things are worth knowing before you spend anything:</p>
+      <ul>
+        <li>The expected value of a box is <b><span data-v="retpct"></span>%</b> of its price. On average you get back less than you pay. Buy a box because you want the object.</li>
+        <li>A standing buyer, the Ferryman, pays <b><span data-v="deskpct"></span>%</b> of the mark for any Sherd that has not been redeemed, so there is always an exit, at a discount.</li>
+        <li>If we fail to settle your draw within ten minutes, you can take the full box price back from the contract yourself.</li>
+      </ul>
+    </section>
+
+    <section id="buy">
+      <h2>Buying a box</h2>
+      <ol>
+        <li><b>Get HYPE onto Elysium.</b> Elysium is a layer-2 for Hyperliquid. HYPE moves one-to-one from HyperEVM through the official bridge at <a data-href="bridge" target="_blank" rel="noopener">elysium.kinetiq.xyz/bridge</a>. Use only that address.</li>
+        <li><b>Connect a wallet</b> on Elysium, chain <span data-v="chain"></span>. The site adds the network to your wallet if it is missing.</li>
+        <li><b>Open a box.</b> One transaction, paying exactly the box price (<span data-v="box"></span> HYPE) plus gas. HYPE is the chain's own currency, so there is no approval step.</li>
+        <li><b>Wait a few seconds.</b> We settle the draw in a second transaction and the Sherd is minted to your wallet.</li>
+      </ol>
+      <p class="fine left">The contract rejects any payment that is not exactly the current price. If the price changed between loading the page and signing, the transaction fails and nothing is taken.</p>
+    </section>
+
+    <section id="odds">
+      <h2>The odds</h2>
+      <p>The contract stores the odds as parts per million. A draw produces a number from 0 to 999,999, and the number is walked down the ladder in order. Each class owns a fixed range of numbers:</p>
+      <div class="scroll"><table class="grid" id="t-odds"></table></div>
+      <p>Within a class, the work is chosen from everything stocked in that class. Works carry equal weight by default. A work can be given a lower weight so that it surfaces less often inside its class; any such weight is stored on-chain and readable with <code>workWeight(artworkId)</code>.</p>
+      <p>The mark is fixed per class. Two Sherds of the same class carry the same mark, whichever work they are from.</p>
+      <p class="fine left">If a class runs out of stock it is switched off, and its share of the odds is shown as "Not stocked" on the home page rather than left looking available.</p>
+    </section>
+
+    <section id="calc">
+      <h2>Odds calculator</h2>
+      <p>Odds do not add up the way intuition says. "1 in 51" does not mean 51 boxes gets you one. Move the slider to see what a number of boxes is actually likely to hold.</p>
+      <div class="calc">
+        <label for="n">Boxes <output id="n-out">10</output></label>
+        <input type="range" id="n" min="1" max="1000" value="10">
+        <dl class="tally" id="calc-out"></dl>
+        <div class="scroll"><table class="grid" id="t-calc"></table></div>
+      </div>
+      <p class="fine left">"Half of buyers" is the number of boxes by which half of all buyers have drawn at least one of that class. The other half have not.</p>
+    </section>
+
+    <section id="ev">
+      <h2>Expected value</h2>
+      <p>Expected value is the average mark you would draw per box over a very large number of boxes. It is each class's mark multiplied by its chance, added together:</p>
+      <div class="scroll"><table class="grid" id="t-ev"></table></div>
+      <p>The gap between the box price and the expected value pays for the studio, the treasury, the physical programme and the Ferryman's float.</p>
+      <p>If you sell everything you draw to the Ferryman, your average return is the expected value times the Ferryman's rate: <b><span data-v="deskret"></span> HYPE per box, <span data-v="deskretpct"></span>% of what you paid</b>.</p>
+      <p class="fine left">Marks and the Ferryman's price are fixed in HYPE. In your own currency they move when HYPE moves. The percentages do not.</p>
+    </section>
+
+    <section id="draw">
+      <h2>How a draw is decided</h2>
+      <p>The draw uses a commit and reveal scheme. Neither side can choose the result alone.</p>
+      <ol>
+        <li><b>We commit first.</b> Before any customer existed, a secret was hashed 100,000 times and the last hash was published on-chain. Each draw must reveal the hash before it in that chain, so every future reveal was fixed on that day.</li>
+        <li><b>You add a seed.</b> When you open a box your browser generates 32 random bytes and sends them with the payment. We cannot know them in advance.</li>
+        <li><b>We reveal.</b> The settler submits the next link. The contract hashes it and accepts it only if it equals the stored commitment. Then it computes the result:</li>
+      </ol>
+      <pre><code>require(keccak256(serverSeed) == committedHash)
+
+result = keccak256(abi.encode(serverSeed, clientSeed, yourAddress, drawId))
+roll   = uint256(result) % 1,000,000          → class, from the table above
+work   = keccak256(result, "ART") % total weight of the class</code></pre>
+      <p>Every revealed seed stays on-chain, so anyone can redo this arithmetic for any draw. The <a href="verify.html">verifier</a> does it in your browser, with nothing sent anywhere.</p>
+      <p class="fine left">What this proves: we could not pick your result, and we could not change it after seeing your seed. What it does not prove: that we will settle at all. That is what the refund is for.</p>
+    </section>
+
+    <section id="refund">
+      <h2>If a draw never settles</h2>
+      <p>A draw is settled by us, in a separate transaction. If that has not happened <b>ten minutes</b> after you opened the box, call <code>refundUnsettled(drawId)</code> from the wallet that opened it. The contract sends the full box price back to you. It does not need our permission or our servers.</p>
+      <p>A draw that is neither settled nor refunded for <b>30 days</b> can be swept to the treasury by the contract admin. Claim your refund before then.</p>
+    </section>
+
+    <section id="sherd">
+      <h2>What a Sherd is</h2>
+      <p>A Sherd is an NFT (<code>Amphora Sherd</code>, <code>SHERD</code>). It records which work it belongs to, its number in the edition, when it was drawn and from which machine. It is a numbered place in an edition, like a print run.</p>
+      <p>Until you redeem it you can keep it, send it, sell it to the Ferryman, or sell it to anyone else on your own terms.</p>
+      <p>A Sherd is not a share in a company, a debt, or a promise of profit. It gives you no vote and no claim on Amphora's revenue.</p>
+    </section>
+
+    <section id="ferryman">
+      <h2>The Ferryman</h2>
+      <p>The Ferryman is a standing buyer. It pays <b><span data-v="deskpct"></span>% of the mark</b>, in HYPE, for any Sherd that has not been redeemed for its physical card.</p>
+      <div class="scroll"><table class="grid" id="t-desk"></table></div>
+      <p>It pays from a float held in a public wallet. If the float is short, it cannot buy until it is topped up, and the site will say so rather than queue you. The wallet address will be listed below once it exists, so you can check the balance before you rely on it.</p>
+    </section>
+
+    <section id="redeem">
+      <h2>Redeeming the object</h2>
+      <p>Any Sherd can be redeemed for a sealed card with a chip inside and a signed certificate of authenticity. Redeeming permanently binds the Sherd to that card: one number, one object.</p>
+      <ul>
+        <li>A redeemed Sherd can no longer be sold to the Ferryman.</li>
+        <li>Shipping costs, regions and timings are not final and will be published here before redemption opens.</li>
+      </ul>
+      <p class="note">Redemption is not open yet.</p>
+    </section>
+
+    <section id="collection">
+      <h2>The collection</h2>
+      <p>Season I is <em>The Fractured Fresco</em>: the studio's own work, planned as 541 pieces divided into numbered editions. Starting with work the studio fully controls was deliberate. Works bought at auction are meant to enter the same machine later.</p>
+      <div class="scroll"><table class="grid" id="t-ed"></table></div>
+      <p class="note">Three works are shown on this preview. The full register, with every work, its class and its edition size, will be published here before the first box is sold.</p>
+    </section>
+
+    <section id="chain">
+      <h2>Network and contracts</h2>
+      <div class="scroll"><table class="grid kv">
+        <tr><th>Network</th><td>Elysium, chain <span data-v="chain"></span></td></tr>
+        <tr><th>Currency</th><td>HYPE (native, 18 decimals), used for both payment and gas</td></tr>
+        <tr><th>Bridge</th><td><a data-href="bridge" target="_blank" rel="noopener">elysium.kinetiq.xyz/bridge</a></td></tr>
+        <tr><th>Explorer</th><td><a data-href="explorer" target="_blank" rel="noopener">elysium.kinetiq.xyz/explorer</a></td></tr>
+        <tr><th>Machine contract</th><td id="addr">Not deployed yet</td></tr>
+        <tr><th>Open a box</th><td><code>openBox(uint32 machineId, bytes32 clientSeed)</code> payable</td></tr>
+        <tr><th>Read the odds</th><td><code>machineOdds(uint32 machineId)</code></td></tr>
+        <tr><th>Read the expected value</th><td><code>expectedValueWei(uint32 machineId)</code></td></tr>
+        <tr><th>Refund</th><td><code>refundUnsettled(uint256 drawId)</code></td></tr>
+      </table></div>
+      <p class="fine left">There is an unrelated network also called Elysium, with chain ids 1338 and 1339. Amphora is not on it. Check the chain id.</p>
+    </section>
+
+    <section id="risk">
+      <h2>Risks</h2>
+      <ul>
+        <li><b>You will probably get back less than you pay.</b> The expected value is <span data-v="retpct"></span>% of the box price, and <span data-v="p0"></span> of boxes hold the lowest class.</li>
+        <li><b>HYPE is volatile.</b> Everything is priced in it.</li>
+        <li><b>The contracts have not been independently audited.</b> A bug could lose funds.</li>
+        <li><b>Elysium is a new network.</b> It can halt, and its bridge is a point of failure.</li>
+        <li><b>The Ferryman's float is finite.</b> The 80% exit exists only while the float can pay.</li>
+        <li><b>We operate the settler and hold admin keys.</b> We can pause the machine, change the price and odds for future draws, and restock classes. We cannot change a draw that has been opened.</li>
+        <li><b>The law may not allow this where you live.</b> You are responsible for checking.</li>
+      </ul>
+    </section>
+
+    <section id="faq">
+      <h2>Questions</h2>
+      <details><summary>Can the odds change?</summary><p>For future draws, yes: the operator can reconfigure a machine, and the change is a public transaction. A box that is already open is settled against the odds in force when it settles, so check the ladder on the home page, which is read from the contract.</p></details>
+      <details><summary>Why did my transaction fail?</summary><p>Usually because the payment was not exactly the box price, the machine was paused, or the wallet was on another network. Nothing is taken when it fails, apart from gas.</p></details>
+      <details><summary>How long does a draw take?</summary><p>Normally a few seconds. If it takes more than ten minutes you can refund it yourself.</p></details>
+      <details><summary>Can I open several boxes at once?</summary><p>Each box is its own transaction and its own draw. There is no bulk discount and no pity counter: every draw has the same odds regardless of what came before.</p></details>
+      <details><summary>Is the art real?</summary><p>Season I is the studio's own work, produced for this collection. It is not a set of museum pieces, and nothing here claims otherwise.</p></details>
+      <details><summary>Is there a token?</summary><p>A token is planned but is not part of buying a box, and nothing on this site sells it.</p></details>
+    </section>
+  </article>
+</main>
+
+<footer>
+  <img src="img/logo-wordmark.svg" alt="Amphora" class="foot-mark">
+  <p class="foot-links"><a href="index.html">Home</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a></p>
+  <p class="fine">Boxes are randomised. Expected value is below the box price. HYPE is volatile. Only spend what you can afford to lose. Not available where prohibited.</p>
+  <p class="fine dim">Preview build · contracts not yet deployed</p>
+</footer>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  const C = window.AMPHORA, box = C.boxPriceHype, cls = C.classes, G = { Mortal: 'VII', Hero: 'X', Olympian: 'Ω' };
+  const f = (n, d = 2) => n.toFixed(d), n0 = (n) => Math.round(n).toLocaleString('en');
+  const pct = (p) => p >= 0.9995 ? '>99.9%' : p < 0.0005 ? '<0.1%' : (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%';
+  const odds = (k) => k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(2) + '%' : '1 in ' + n0(1e6 / k.ppm);
+  let ev = 0; cls.forEach((k) => { ev += box * k.markX * k.ppm / 1e6; });
+  const V = { retpct: Math.round(ev / box * 100), deskpct: Math.round(C.deskRate * 100), box: f(box), chain: C.chainId, deskret: f(ev * C.deskRate), deskretpct: Math.round(ev * C.deskRate / box * 100), p0: (cls[0].ppm / 1e4).toFixed(1) + '%' };
+  document.querySelectorAll('[data-v]').forEach((e) => { e.textContent = V[e.dataset.v]; });
+  document.querySelectorAll('[data-href]').forEach((e) => { e.href = C[e.dataset.href]; });
+  const live = /^0x[0-9a-fA-F]{40}$/.test(C.GACHA);
+  document.getElementById('live-note').textContent = live ? '' : 'Preview: the contracts are not deployed yet. The figures below are the launch configuration and may change before the first box is sold.';
+  if (live) document.getElementById('addr').innerHTML = `<a href="${C.explorer}/address/${C.GACHA}" target="_blank" rel="noopener"><code>${C.GACHA}</code></a>`;
+  const T = (id, head, rows) => { document.getElementById(id).innerHTML = '<thead><tr>' + head.map((h) => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody>'; };
+  let acc = 0;
+  T('t-odds', ['Class', 'Grade', 'Parts per million', 'Chance', 'Winning numbers', 'Mark (HYPE)'], cls.map((k) => { const a = acc; acc += k.ppm; return [k.name, G[k.name], n0(k.ppm), odds(k), `${n0(a)} to ${n0(acc - 1)}`, f(box * k.markX)]; }));
+  T('t-ev', ['Class', 'Mark', 'Chance', 'Contribution'], cls.map((k) => [k.name, f(box * k.markX), (k.ppm / 1e4).toFixed(4) + '%', f(box * k.markX * k.ppm / 1e6, 4)]).concat([['<b>Expected value</b>', '', '', `<b>${f(ev, 4)} HYPE</b>`], ['Box price', '', '', f(box, 4) + ' HYPE'], ['Return', '', '', V.retpct + '%']]));
+  T('t-desk', ['Class', 'Mark (HYPE)', 'Ferryman pays (HYPE)', 'As a share of the box'], cls.map((k) => [k.name, f(box * k.markX), f(box * k.markX * C.deskRate), Math.round(k.markX * C.deskRate * 100) + '%']));
+  T('t-ed', ['Class', 'Grade', 'Edition size per work', 'Stars'], cls.map((k) => [k.name, G[k.name], k.edition, k.stars ? '✦'.repeat(k.stars) : 'none']));
+  const N = document.getElementById('n');
+  function calc() {
+    // the slider is stretched so the low end has room: 1..1000 on a square curve
+    const n = Math.max(1, Math.round((N.value / 1000) ** 2 * 1000));
+    document.getElementById('n-out').textContent = n0(n);
+    document.getElementById('calc-out').innerHTML = [['Spent', f(n * box) + ' HYPE'], ['Marks drawn, on average', f(n * ev) + ' HYPE'], ['If all sold to the Ferryman', f(n * ev * C.deskRate) + ' HYPE'], ['Average loss if sold', f(n * (box - ev * C.deskRate)) + ' HYPE']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    T('t-calc', ['Class', 'Chance of at least one', 'Chance of none', 'Expected number', 'Half of buyers have one by'], cls.map((k) => { const p = k.ppm / 1e6; return [k.name, pct(1 - (1 - p) ** n), pct((1 - p) ** n), f(n * p, n * p < 10 ? 2 : 0), n0(Math.ceil(Math.log(0.5) / Math.log(1 - p))) + (Math.ceil(Math.log(0.5) / Math.log(1 - p)) === 1 ? ' box' : ' boxes')]; }));
+  }
+  N.value = Math.sqrt(10 / 1000) * 1000; N.addEventListener('input', calc); calc();
+  // highlight the section being read
+  const links = [...document.querySelectorAll('.toc a')];
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('article section').forEach((s) => io.observe(s));
+})();
+</script>
+</body>
+</html>

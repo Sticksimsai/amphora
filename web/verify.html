@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a draw · Amphora</title>
+<meta name="description" content="Recompute any Amphora draw in your browser from its public seeds.">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="sub">
+<header class="bar solid">
+  <a class="brand" href="index.html" aria-label="Amphora"><img src="img/logo-wordmark.svg" alt="Amphora"></a>
+  <nav>
+    <a href="index.html#machine">Rarities</a>
+    <a href="docs.html">Docs</a>
+    <a href="verify.html" aria-current="page">Verify</a>
+  </nav>
+  <a class="btn" href="index.html">Draw</a>
+</header>
+
+<main class="doc one">
+  <article>
+    <p class="eyebrow">Verifier</p>
+    <h1>Check a draw <em>yourself</em></h1>
+    <p class="lede">Paste the four public values of any settled draw. This page redoes the contract's arithmetic in your browser and tells you which class the draw had to produce. Nothing is sent anywhere.</p>
+
+    <form class="verify" id="vf" autocomplete="off" spellcheck="false">
+      <label>Revealed server seed <small>bytes32, from the settle transaction</small><input id="v-server" placeholder="0x…"></label>
+      <label>Commitment before this draw <small>bytes32, optional: the seed revealed by the draw before, or the original commitment</small><input id="v-commit" placeholder="0x…"></label>
+      <label>Your client seed <small>bytes32, from your open transaction</small><input id="v-client" placeholder="0x…"></label>
+      <label>Your address<input id="v-user" placeholder="0x…"></label>
+      <label>Draw id<input id="v-id" inputmode="numeric" placeholder="1"></label>
+      <div class="actions"><button class="btn" type="submit">Verify</button><button class="btn ghost" type="button" id="v-ex">Fill with an example</button></div>
+    </form>
+
+    <div class="verdict" id="v-out" role="status" hidden></div>
+
+    <section>
+      <h2>What it computes</h2>
+      <pre><code>1. keccak256(serverSeed) must equal the commitment
+2. result = keccak256(abi.encode(serverSeed, clientSeed, address, drawId))
+3. roll   = uint256(result) % 1,000,000
+4. class  = the first class whose range contains the roll</code></pre>
+      <p>The ranges come from the published ladder, the same one shown on the <a href="docs.html#odds">odds table</a>. If a draw's recorded class differs from what this page computes, the draw was not settled honestly.</p>
+      <p>Which work you received inside the class comes from <code>keccak256(result, "ART")</code>, reduced by the total weight of the works stocked in that class at the time. This page shows that number; resolving it to a work needs the class's stock list from the chain.</p>
+      <p class="note" id="v-note">The contracts are not deployed yet, so there are no real draws to check. The example button makes up a consistent set of values so you can see the working.</p>
+    </section>
+  </article>
+</main>
+
+<footer>
+  <img src="img/logo-wordmark.svg" alt="Amphora" class="foot-mark">
+  <p class="foot-links"><a href="index.html">Home</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a></p>
+  <p class="fine">Boxes are randomised. Expected value is below the box price. HYPE is volatile. Only spend what you can afford to lose. Not available where prohibited.</p>
+  <p class="fine dim">Preview build · contracts not yet deployed</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="keccak.js"></script>
+<script>
+(() => {
+  const C = window.AMPHORA, { keccak256, fromHex, toHex } = window.K, $ = (i) => document.getElementById(i);
+  if (/^0x[0-9a-fA-F]{40}$/.test(C.GACHA)) $('v-note').hidden = true;
+  const b32 = (v, name) => { v = v.trim(); if (!/^0x[0-9a-fA-F]{64}$/.test(v)) throw new Error(name + ' must be 0x followed by 64 hex characters.'); return fromHex(v); };
+  const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; a.forEach((x) => { o.set(x, p); p += x.length; }); return o; };
+  const word = (n) => fromHex(n.toString(16).padStart(64, '0'));
+  function run() {
+    const server = b32($('v-server').value, 'The server seed'), client = b32($('v-client').value, 'The client seed');
+    const user = $('v-user').value.trim(); if (!/^0x[0-9a-fA-F]{40}$/.test(user)) throw new Error('The address must be 0x followed by 40 hex characters.');
+    const idRaw = $('v-id').value.trim(); if (!/^\d+$/.test(idRaw)) throw new Error('The draw id must be a whole number.');
+    const steps = []; let ok = true;
+    const commit = $('v-commit').value.trim(), h = toHex(keccak256(server));
+    if (commit) { b32(commit, 'The commitment'); const m = h === commit.toLowerCase(); ok = m; steps.push([m ? 'Seed matches the commitment' : 'Seed does NOT match the commitment', h, m]); }
+    else steps.push(['Commitment not given, so the seed was not checked', h, null]);
+    const result = keccak256(cat(server, client, word(BigInt(user)), word(BigInt(idRaw))));
+    const roll = Number(BigInt(toHex(result)) % 1000000n);
+    let acc = 0, cls = C.classes[C.classes.length - 1]; for (const k of C.classes) { acc += k.ppm; if (roll < acc) { cls = k; break; } }
+    steps.push(['Result', toHex(result), null], ['Roll', roll.toLocaleString('en') + ' of 1,000,000', null], ['Work entropy', toHex(keccak256(cat(result, new TextEncoder().encode('ART')))), null]);
+    return { ok, cls, steps };
+  }
+  $('vf').addEventListener('submit', (e) => {
+    e.preventDefault(); const out = $('v-out'); out.hidden = false;
+    try {
+      const r = run();
+      out.className = 'verdict ' + (r.ok ? 'good' : 'bad');
+      out.innerHTML = `<p class="eyebrow">${r.ok ? 'This draw had to produce' : 'Do not trust this draw'}</p><h2>${r.ok ? r.cls.name : 'The seed is not the committed one'}</h2>` +
+        (r.ok ? `<p>Mark ${(C.boxPriceHype * r.cls.markX).toFixed(2)} HYPE · edition of ${r.cls.edition}</p>` : '<p>The revealed seed does not hash to the commitment you gave. Check you pasted the right commitment before drawing a conclusion.</p>') +
+        '<dl>' + r.steps.map(([a, b, m]) => `<div class="${m === true ? 'y' : m === false ? 'n' : ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('') + '</dl>';
+    } catch (err) { out.className = 'verdict bad'; out.innerHTML = `<p>${err.message}</p>`; }
+    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('v-ex').onclick = () => {
+    const r = (n) => crypto.getRandomValues(new Uint8Array(n)), s = r(32);
+    $('v-server').value = toHex(s); $('v-commit').value = toHex(keccak256(s)); $('v-client').value = toHex(r(32)); $('v-user').value = toHex(r(20)); $('v-id').value = 1 + (r(1)[0] % 200);
+    $('vf').requestSubmit();
+  };
+})();
+</script>
+</body>
+</html>
