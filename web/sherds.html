@@ -32,12 +32,43 @@
   <p class="fine left" id="s-msg" role="status"></p>
   <div class="wall-grid sherds" id="s-grid"></div>
 
+  <section class="draws" id="s-orders" hidden>
+    <h2>Your redemptions</h2>
+    <div class="scroll"><table class="grid" id="s-otable"></table></div>
+  </section>
+
   <section class="draws" id="s-draws" hidden>
     <h2>Your draws</h2>
     <p class="fine left">Draws opened from this browser. A draw that is not settled within ten minutes can be refunded here.</p>
     <div class="scroll"><table class="grid" id="s-table"></table></div>
   </section>
 </main>
+
+<dialog id="redeem" aria-labelledby="r-title">
+  <button class="x" id="r-x" aria-label="Close">×</button>
+  <div class="d-img"><img id="r-img" alt=""></div>
+  <div class="d-body">
+    <p class="eyebrow" id="r-eyebrow"></p>
+    <h2 id="r-title"></h2>
+    <form class="verify ship" id="rf" autocomplete="on">
+      <p class="fine left">You receive this fragment as a sealed card with a chip, and a signed certificate. <b>Redeeming is permanent.</b> The Sherd is bound to the card: it can no longer be sold to the Ferryman (you give up <span id="r-give"></span>), sent, or sold to anyone else.</p>
+      <label>Full name<input name="name" required minlength="2" maxlength="80" autocomplete="name"></label>
+      <label>Address<input name="line1" required minlength="3" maxlength="120" autocomplete="address-line1"></label>
+      <label>Address, line 2 <small>optional</small><input name="line2" maxlength="120" autocomplete="address-line2"></label>
+      <div class="two"><label>City<input name="city" required maxlength="80" autocomplete="address-level2"></label><label>Postcode<input name="postcode" required minlength="2" maxlength="20" autocomplete="postal-code"></label></div>
+      <label>Country<input name="country" required minlength="2" maxlength="60" autocomplete="country-name"></label>
+      <label>Email <small>for dispatch and tracking</small><input name="email" type="email" required autocomplete="email"></label>
+      <label class="check"><input type="checkbox" name="agree" required> I understand this cannot be undone.</label>
+      <p class="fine left bad" id="r-err" role="alert"></p>
+      <button class="btn" id="r-go" type="submit">Redeem and lock this Sherd</button>
+      <p class="fine left">Your name and address are sent to Amphora to ship this card. Signing costs no gas.</p>
+    </form>
+    <div id="r-done" hidden>
+      <p class="lede">Order placed. The Sherd is now locked to its card.</p>
+      <p class="fine left">Its progress appears under "Your redemptions". Dispatch details go to the email you gave.</p>
+    </div>
+  </div>
+</dialog>
 <footer>
   <img src="img/logo-wordmark.svg" alt="Amphora" class="foot-mark">
   <p class="foot-links"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a></p>
@@ -51,14 +82,20 @@
 <script>
 (() => {
   const C = window.AMPHORA, CH = window.CH, $ = (i) => document.getElementById(i), G = ['VII', 'X', 'Ω'];
-  const f = (n) => n.toFixed(2), msg = (t) => { $('s-msg').textContent = t; };
+  const f = (n) => { const s = n.toFixed(4).replace(/0+$/, ''); return (s.split('.')[1] || '').length < 2 ? n.toFixed(2) : s; }, msg = (t) => { $('s-msg').textContent = t; };
   const err = (e) => e.code === 4001 ? 'Cancelled. Nothing was sent.' : (e.message || 'That did not go through.');
   const canSell = CH.preview || !!C.api;
+  let canRedeem = CH.preview, orders = [];
   let price = null, list = [];
 
   async function load() {
     const me = CH.account; price = (await CH.machine()).priceWei;
     list = CH.hasSherd ? await CH.sherds(me) : [];
+    if (CH.preview) orders = CH.mock.orders();
+    else if (C.api) {
+      orders = await fetch(`${C.api}/redeem/orders/${me}`).then((r) => r.ok ? r.json() : []).catch(() => []);
+      if (list[0]) canRedeem = await fetch(`${C.api}/redeem/eligibility/${list[0].id}`).then((r) => r.json()).then((j) => !!j.open).catch(() => false);
+    }
     for (const s of list) { s.cls = CH.classOfValue(s.mintValueWei, price); s.work = await CH.workFor(s.artworkId); s.mark = CH.hype(s.mintValueWei); }
     const total = list.reduce((a, s) => a + s.mark, 0), sellable = list.filter((s) => !s.redeemed).reduce((a, s) => a + s.mark, 0);
     $('s-lede').textContent = list.length ? `${me.slice(0, 6)}…${me.slice(-4)} holds ${list.length} Sherd${list.length === 1 ? '' : 's'}.` : `${me.slice(0, 6)}…${me.slice(-4)} holds no Sherds yet.`;
@@ -67,10 +104,13 @@
     $('s-grid').innerHTML = list.map((s, i) => { const k = C.classes[s.cls];
       return `<article class="tile c${s.cls}" style="--i:${i * 40}ms"><img src="${s.work ? `img/works/t/${s.work.id}.webp` : `img/slab-${k.name.toLowerCase()}.webp`}" alt="" loading="lazy">` +
         `<span class="cap"><b>${s.work ? s.work.title : 'Work ' + s.artworkId}</b><i>${k.name} ${G[s.cls]} · No. ${s.serial} of ${k.edition}</i><i>Sherd ${s.id} · mark ${f(s.mark)} HYPE</i></span>` +
-        `<div class="acts" data-id="${s.id}">${s.redeemed ? '<span class="tag">Redeemed</span>' : `<button class="btn sm" data-sell="${s.id}" ${canSell ? '' : 'disabled'}>${canSell ? `Sell · ${f(s.mark * C.deskRate)} HYPE` : 'Ferryman not open'}</button>`}</div></article>`; }).join('') ||
+        `<div class="acts" data-id="${s.id}">${s.redeemed ? '<span class="tag">Redeemed · bound to its card</span>' : `<button class="btn sm" data-sell="${s.id}" ${canSell ? '' : 'disabled'}>${canSell ? `Sell · ${f(s.mark * C.deskRate)} HYPE` : 'Ferryman not open'}</button><button class="btn sm ghost" data-redeem="${s.id}" ${canRedeem ? '' : 'disabled'}>${canRedeem ? 'Redeem the card' : 'Redemption not open'}</button>`}</div></article>`; }).join('') ||
       `<p class="fine left">Nothing here yet. <a href="${CH.link('index.html')}">Draw a fragment</a>.</p>`;
+    $('s-orders').hidden = orders.length === 0;
+    $('s-otable').innerHTML = '<thead><tr><th>Order</th><th>Sherd</th><th>Placed</th><th>Status</th><th>Tracking</th></tr></thead><tbody>' + orders.map((o) => `<tr><td>No. ${o.id}</td><td>${o.token_id}</td><td>${new Date(o.created_at).toLocaleDateString('en-GB', { dateStyle: 'medium' })}</td><td>${STATUS[o.status] || o.status}</td><td>${o.tracking ? `${o.carrier || ''} ${o.tracking}` : ''}</td></tr>`).join('') + '</tbody>';
     await draws();
   }
+  const STATUS = { PLACED: 'Placed', IN_PRODUCTION: 'Being made', SHIPPED: 'Shipped', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
   async function draws() {
     const mine = CH.mine(); if (!mine.length) { $('s-draws').hidden = true; return; }
     const now = Math.floor(Date.now() / 1000), rows = [];
@@ -89,6 +129,7 @@
   // Selling is final, so it takes two presses.
   $('s-grid').addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const box = b.closest('.acts'), id = Number(box.dataset.id), s = list.find((x) => x.id === id), pay = s.mark * C.deskRate;
+    if (b.dataset.redeem) return openRedeem(s);
     if (b.dataset.sell) { box.innerHTML = `<span class="ask">Sell for ${f(pay)} HYPE? This cannot be undone.</span><button class="btn sm" data-yes="1">Sell</button><button class="btn sm ghost" data-no="1">Keep</button>`; return; }
     if (b.dataset.no) return load();
     if (b.dataset.yes) {
@@ -105,6 +146,32 @@
         msg(`Sold Sherd ${id} to the Ferryman for ${f(pay)} HYPE.`); await load();
       } catch (x) { msg(err(x)); await load(); }
     }
+  });
+  // Redeeming is permanent and needs somewhere to send the card.
+  const dlg = $('redeem'); let redeeming = null;
+  function openRedeem(s) {
+    redeeming = s; const k = C.classes[s.cls];
+    $('r-img').src = s.work ? `img/works/m/${s.work.id}.webp` : `img/slab-${k.name.toLowerCase()}.webp`;
+    $('r-title').textContent = s.work ? s.work.title : 'Work ' + s.artworkId; $('r-eyebrow').textContent = `Redeem Sherd ${s.id} · ${k.name} ${G[s.cls]} · No. ${s.serial} of ${k.edition}`;
+    $('r-give').textContent = `${f(s.mark * C.deskRate)} HYPE`; $('r-err').textContent = ''; $('r-go').disabled = false; $('r-go').textContent = 'Redeem and lock this Sherd'; $('rf').hidden = false; $('r-done').hidden = true;
+    dlg.showModal();
+  }
+  $('r-x').onclick = () => dlg.close(); dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  $('rf').addEventListener('submit', async (e) => {
+    e.preventDefault(); const s = redeeming, go = $('r-go'), shipping = Object.fromEntries(new FormData($('rf')).entries()); delete shipping.agree;
+    try {
+      go.disabled = true; go.textContent = 'Confirm in your wallet';
+      if (CH.preview) { await new Promise((r) => setTimeout(r, 900)); CH.mock.redeem(s.id); }
+      else {
+        const expires = Math.floor(Date.now() / 1000) + 600, holder = CH.account.toLowerCase();
+        const text = `Amphora: redeem Sherd #${s.id} as a physical card\nThis locks the Sherd permanently.\nHolder: ${holder}\nExpires: ${expires}`;
+        const signature = await CH.rpc('personal_sign', ['0x' + [...new TextEncoder().encode(text)].map((x) => x.toString(16).padStart(2, '0')).join(''), CH.account]);
+        go.textContent = 'Locking the Sherd';
+        const r = await fetch(C.api + '/redeem/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tokenId: String(s.id), holder, shipping, expires, signature }) });
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || j.error || 'The order could not be placed. Your Sherd has not changed.');
+      }
+      $('rf').hidden = true; $('r-done').hidden = false; $('rf').reset(); await load();
+    } catch (x) { $('r-err').textContent = err(x); go.disabled = false; go.textContent = 'Redeem and lock this Sherd'; }
   });
   $('s-table').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-refund]'); if (!b) return;

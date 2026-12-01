@@ -3,7 +3,7 @@
  *   npx tsx scripts/induct.ts --dry --limit 5
  *   npx tsx scripts/induct.ts --limit 20            # register 20 works
  *   npx tsx scripts/induct.ts --class HERO        # only that class
- * Marks in induction-list.csv are decimal HYPE strings (0.35, 1.05, 3.5) and
+ * Marks in induction-list.csv are decimal HYPE strings (0.245, 0.735, 2.45) and
  * are parsed with parseEther — no float ever touches a price.
  * NEVER send another transaction from the curator key while a batch runs:
  * a nonce collision kills the run.
@@ -17,6 +17,7 @@ import { parseAbi, decodeEventLog, parseEther } from 'viem';
 import { publicClient, walletClient } from '../src/chain/elysium';
 import { db } from '../src/db/client';
 import { vaultItems } from '../src/db/schema';
+import { writeArtworkMap } from './artwork-map';
 
 const FACTORY = process.env.FACTORY_ADDRESS as `0x${string}`;
 const VAULT   = process.env.VAULT_ADDRESS as `0x${string}`;
@@ -41,6 +42,7 @@ const val  = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args[i 
 const DRY = flag('--dry');
 const LIMIT = Number(val('--limit') ?? 0);
 const ONLY_CLASS = val('--class');
+const REQUIRE_MASTERS = flag('--require-masters');
 
 const rows = fs.readFileSync(LIST, 'utf8').trim().split('\n').slice(1)
   .map((l) => { const c = l.split(','); return { id: c[0], title: c[1], cls: c[2], cap: c[3], markHype: c[4], tier: c[5], grade: c[6], series: c[7] }; });
@@ -57,7 +59,8 @@ let n = 0, skipped = 0;
 for (const r of rows) {
   if (doneIds.has(r.id)) { skipped++; continue; }
   if (ONLY_CLASS && r.cls !== ONLY_CLASS) continue;
-  if (!fs.existsSync(path.join(MASTERS, r.id + '.png'))) { skipped++; continue; }
+  // Masters are only needed for print. Pass --require-masters to hold back works without one.
+  if (REQUIRE_MASTERS && !fs.existsSync(path.join(MASTERS, r.id + '.png'))) { skipped++; continue; }
   if (LIMIT && n >= LIMIT) break;
 
   if (DRY) { console.log(`[dry] ${r.id} · ${r.cls} · cap ${r.cap} · mark ${r.markHype} HYPE · tier ${r.tier}`); n++; continue; }
@@ -100,4 +103,5 @@ for (const r of rows) {
   n++;
 }
 console.log(`\ninducted ${n} · skipped ${skipped}`);
+if (!DRY) writeArtworkMap();   // the site reads this to name what was drawn
 process.exit(0);

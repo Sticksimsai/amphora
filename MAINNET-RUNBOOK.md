@@ -31,7 +31,7 @@ with the token ticker (`AMPH`).
 **Decide the box price in HYPE now.** Everything else is a ratio of it.
 
 ```bash
-cd ~/amphora/backend && npx tsx scripts/solveOdds.ts 0.5
+cd ~/amphora/backend && npx tsx scripts/solveOdds.ts 0.35
 ```
 
 **Generate five separate keys** (`docs/KEYS.md`) and fund them. HYPE reaches
@@ -131,7 +131,7 @@ tier reverts settlement (the player can refund after ten minutes, but don't
 make them).
 
 ```bash
-BOX=500000000000000000        # 0.5 HYPE
+BOX=350000000000000000        # 0.35 HYPE
 MORTAL=350000000000000000     # 0.35
 cast send $GACHA "configureMachine(uint32,uint128,uint32[5],uint128[5],uint128[5])" \
   1 $BOX "[0,1000000,0,0,0]" "[0,$MORTAL,0,0,0]" "[0,$MORTAL,0,0,0]" \
@@ -207,7 +207,7 @@ Then the rarer classes, and only then the full ladder:
 ```bash
 npx tsx scripts/induct.ts --class HERO
 npx tsx scripts/induct.ts --class OLYMPIAN
-npx tsx scripts/solveOdds.ts 0.5        # copy the cast command it prints, sign as CURATOR
+npx tsx scripts/solveOdds.ts 0.35       # copy the cast command it prints, sign as CURATOR
 npx tsx scripts/sync.ts
 curl -s https://api.amphora.example/public/machines | grep -o '"evRatio":[0-9.]*'
 ```
@@ -260,3 +260,26 @@ Any failure stops the launch.
   Treasury HYPE you intend to move off-chain is not instant; plan around it.
 - Kinetiq says parameters may still change after launch. Re-read their docs
   before every upgrade window.
+
+---
+
+## Site wiring after deploy (added December 2026)
+
+The static site reads four things. Until they are set it shows "Not open yet".
+
+1. `web/config.js` → `GACHA`: the GachaMachine address printed by the deploy script.
+2. `web/config.js` → `SHERD`: the ShareCertificate721 address (same deploy).
+3. `web/config.js` → `api`: the backend's public URL. Needed for selling to the
+   Ferryman, redemption orders and live stock on the ladder. Draws, reveals,
+   refunds, "Your Sherds" and the verifier work without it.
+4. `web/artworks.json`: on-chain artworkId → register id. Written by
+   `scripts/induct.ts` at the end of every run (or `scripts/artwork-map.ts`
+   on its own). Commit and push it, or reveals read "Work 12" with no title.
+
+Registration list: `python3 series1/build-induction.py 0.35` regenerates
+`series1/induction-list.csv` (518 works) from the register at a given box
+price. Re-run it, and `solveOdds.ts`, whenever the box price changes.
+
+Redemption stays closed until the backend runs with `REDEMPTION_OPEN=true`.
+Both `/desk/sell` and `/redeem/order` reject requests that are not signed by
+the holder's wallet.

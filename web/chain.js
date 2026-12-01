@@ -59,7 +59,7 @@
       if (sel === SEL.balanceOf) return '0x' + w64(owned().length);
       if (sel === SEL.tokenOfOwnerByIndex) return '0x' + w64(owned()[Number(word(a, 1))] || 0);
       if (sel === SEL.certificateOf) { const c = S.certs[Number(word(a, 0))] || {}; return '0x' + w64(c.artworkId || 0) + w64(1) + w64(c.value || 0) + w64(c.mintedAt || 0) + w64(1) + w64(c.serial || 0); }
-      if (sel === SEL.redeemed) return '0x' + w64(0);
+      if (sel === SEL.redeemed) { const c = S.certs[Number(word(a, 0))]; return '0x' + w64(c && c.redeemed ? 1 : 0); }
       return '0x';
     }
     return { preview: true, me, request: async ({ method, params }) => {
@@ -88,6 +88,8 @@
       throw new Error('preview: ' + method + ' is not simulated');
     },
     sell(id) { const c = S.certs[id]; const pay = BigInt(c.value) * BigInt(Math.round(C.deskRate * 100)) / 100n; c.owner = 'ferryman'; S.bal = (BigInt(S.bal) + pay).toString(); save(); return pay; },
+    redeem(id) { S.certs[id].redeemed = true; S.orders = S.orders || []; S.orders.unshift({ id: S.orders.length + 1, token_id: id, status: 'PLACED', created_at: new Date().toISOString() }); save(); },
+    orders() { return S.orders || []; },
     reset() { try { localStorage.removeItem(KEY); } catch (e) { /* nothing stored */ } } };
   }
 

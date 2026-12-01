@@ -30,15 +30,15 @@ frequencies actually observed against the odds published.
 
 ## The ladder
 
-Everything is a multiple of the box price. At a 0.5 HYPE box:
+Everything is a multiple of the box price. At a 0.35 HYPE box:
 
 | Class | Edition | Mark | The Ferryman pays | Chance |
 |---|---|---|---|---|
-| **Mortal** | of 300 | 0.35 HYPE | 0.28 HYPE | 97.84% |
-| **Hero** | of 25 | 1.05 HYPE | 0.84 HYPE | 1 in 51 |
-| **Olympian** | of 5 | 3.50 HYPE | 2.80 HYPE | 1 in 500 |
+| **Mortal** | of 300 | 0.245 HYPE | 0.196 HYPE | 97.84% |
+| **Hero** | of 25 | 0.735 HYPE | 0.588 HYPE | 1 in 51 |
+| **Olympian** | of 5 | 2.45 HYPE | 1.96 HYPE | 1 in 500 |
 
-**Expected value: 0.37 HYPE on a 0.5 HYPE box. Seventy-four percent.** The
+**Expected value: 0.259 HYPE on a 0.35 HYPE box. Seventy-four percent.** The
 difference pays for the studio, the treasury, the physical programme and the
 Ferryman's float. Buy a box because you want the object.
 

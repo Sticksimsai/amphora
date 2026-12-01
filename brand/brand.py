@@ -59,7 +59,7 @@ CLASSES = {
     'HERO':     dict(label='Hero',     grade='X',   edition=25,  ppm=19_608,  mark_x=2.1, odds='1 IN 51',  accent=ACID),
     'OLYMPIAN': dict(label='Olympian', grade='Ω',   edition=5,   ppm=2_000,   mark_x=7.0, odds='1 IN 500', accent=ACID),
 }
-BOX_PRICE_HYPE = float(os.environ.get('BOX_PRICE_HYPE', '0.5'))
+BOX_PRICE_HYPE = float(os.environ.get('BOX_PRICE_HYPE', '0.35'))
 DESK_RATE = 0.80
 
 

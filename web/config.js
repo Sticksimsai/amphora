@@ -26,7 +26,7 @@ window.AMPHORA = {
   api: '',
 
   // Shown until the chain or the API answers. Marks are ratios of the box price.
-  boxPriceHype: 0.5,
+  boxPriceHype: 0.35,
   classes: [
     { name: 'Mortal', work: 'The Rise and the Fall',   edition: 300, ppm: 978392, markX: 0.7, stars: 0 },
     { name: 'Hero', work: 'The Gift of Fortune',     edition: 25,  ppm: 19608,  markX: 2.1, stars: 1 },

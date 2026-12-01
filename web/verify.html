@@ -93,7 +93,7 @@
       const r = run();
       out.className = 'verdict ' + (r.ok ? 'good' : 'bad');
       out.innerHTML = `<p class="eyebrow">${r.ok ? 'This draw had to produce' : 'Do not trust this draw'}</p><h2>${r.ok ? r.cls.name : 'The seed is not the committed one'}</h2>` +
-        (r.ok ? `<p>Mark ${(C.boxPriceHype * r.cls.markX).toFixed(2)} HYPE · edition of ${r.cls.edition}</p>` : '<p>The revealed seed does not hash to the commitment you gave. Check you pasted the right commitment before drawing a conclusion.</p>') +
+        (r.ok ? `<p>Mark ${+(C.boxPriceHype * r.cls.markX).toFixed(4)} HYPE · edition of ${r.cls.edition}</p>` : '<p>The revealed seed does not hash to the commitment you gave. Check you pasted the right commitment before drawing a conclusion.</p>') +
         '<dl>' + r.steps.map(([a, b, m]) => `<div class="${m === true ? 'y' : m === false ? 'n' : ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('') + '</dl>';
     } catch (err) { out.className = 'verdict bad'; out.innerHTML = `<p>${err.message}</p>`; }
     out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

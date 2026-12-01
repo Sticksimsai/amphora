@@ -59,7 +59,7 @@
 <script>
 (async () => {
   const C = window.AMPHORA, $ = (i) => document.getElementById(i), box = C.boxPriceHype, G = ['VII', 'X', 'Ω'];
-  const f = (n) => n.toFixed(2), n0 = (n) => Math.round(n).toLocaleString('en');
+  const f = (n) => { const s = n.toFixed(4).replace(/0+$/, ''); return (s.split('.')[1] || '').length < 2 ? n.toFixed(2) : s; }, n0 = (n) => Math.round(n).toLocaleString('en');
   const works = (await (await fetch('works.json')).json()).map(([id, title, cls, chapter, material, img]) => ({ id, title, cls, chapter, material, img }));
   const per = [0, 0, 0]; works.forEach((w) => per[w.cls]++);
   const chance = (k) => k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(2) + '%' : '1 in ' + n0(1e6 / k.ppm);

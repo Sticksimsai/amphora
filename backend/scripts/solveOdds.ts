@@ -1,7 +1,7 @@
 /**
  * The published ladder, in HYPE. One source of truth.
  *
- *   npx tsx scripts/solveOdds.ts              uses BOX_PRICE_HYPE (default 0.5)
+ *   npx tsx scripts/solveOdds.ts              uses BOX_PRICE_HYPE (default 0.35)
  *   npx tsx scripts/solveOdds.ts 0.4          a different box price
  *
  * The economics are RATIOS of the box price, so the ladder survives a reprice
@@ -17,7 +17,7 @@
 import 'dotenv/config';
 import { parseEther, formatEther } from 'viem';
 
-const BOX = String(process.argv[2] ?? process.env.BOX_PRICE_HYPE ?? '0.5');
+const BOX = String(process.argv[2] ?? process.env.BOX_PRICE_HYPE ?? '0.35');
 const box = parseEther(BOX);
 
 const CLASSES = [

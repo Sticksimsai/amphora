@@ -14,7 +14,7 @@ the predecessor's own record untouched; nothing in it is Amphora's history.
 | Stack underneath | Arbitrum Orbit, settles to Ethereum | Arbitrum Orbit, settles to HyperEVM |
 | Gas | ETH | **HYPE** |
 | Box currency | USDG, an ERC-20 (approve, then pay) | **native HYPE** (`openBox` is `payable`, one transaction) |
-| Box price | $25 | **0.5 HYPE** (configurable; everything else is a ratio of it) |
+| Box price | $25 | **0.35 HYPE** (about $25 at $70 per HYPE) (configurable; everything else is a ratio of it) |
 | Classes | Common · Rarity · Crown | **Mortal · Hero · Olympian** |
 | Grades | 7 · 10 · X | **VII · X · Ω** |
 | Certificate | Artefracts Certificate (`FRACT`) | **Amphora Sherd (`SHERD`)** |
@@ -39,15 +39,15 @@ Everything is a **ratio of the box price**, so the ladder survives a reprice.
 
 | Class | Edition | Mark | Ferryman pays | Probability (ppm) |
 |---|---|---|---|---|
-| Mortal | 300 | 0.7 × box = **0.35 HYPE** | 0.28 | 978,392 (97.84%) |
-| Hero | 25 | 2.1 × box = **1.05 HYPE** | 0.84 | 19,608 (1 in 51) |
-| Olympian | 5 | 7.0 × box = **3.5 HYPE** | 2.80 | 2,000 (1 in 500) |
+| Mortal | 300 | 0.7 × box = **0.245 HYPE** | 0.196 | 978,392 (97.84%) |
+| Hero | 25 | 2.1 × box = **0.735 HYPE** | 0.588 | 19,608 (1 in 51) |
+| Olympian | 5 | 7.0 × box = **2.45 HYPE** | 1.96 | 2,000 (1 in 500) |
 
-**Expected value 0.37 HYPE on a 0.5 HYPE box — 74%.** Publish it. A contract
+**Expected value 0.259 HYPE on a 0.35 HYPE box — 74%.** Publish it. A contract
 test asserts it (`test_expectedValueIsSeventyFourPercent`).
 
 ```bash
-cd backend && npx tsx scripts/solveOdds.ts 0.5    # prints the ladder and the exact cast command
+cd backend && npx tsx scripts/solveOdds.ts 0.35   # prints the ladder and the exact cast command
 ```
 
 ### What paying in HYPE changes — decide these deliberately

@@ -23,7 +23,7 @@
         `<td>${k.edition}</td><td class="bar-cell">${odds(k)}<i style="--w:${w.toFixed(1)}%"></i></td><td>${fmt(mark)}</td><td>${fmt(mark * C.deskRate)}</td></tr>`;
     }).join('');
     $('price').textContent = $('price2').textContent = box.toFixed(2);
-    $('ev').textContent = ev.toFixed(2);
+    $('ev').textContent = fmt(ev);
     $('evp').textContent = $('ret').textContent = Math.round(ev / box * 100);
     $('rate').textContent = Math.round(C.deskRate * 100);
     // A thousand boxes as a thousand marks, the rare ones scattered where they fall.

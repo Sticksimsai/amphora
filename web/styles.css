@@ -371,3 +371,9 @@ dialog .x { position: absolute; right: 10px; top: 6px; background: none; border:
 .draws .grid td:first-child { font: 400 13px var(--mono); } .draws a { color: var(--accent); }
 .verify.load { padding-bottom: 26px; margin-bottom: 4px; border-bottom: 1px solid var(--smoke); }
 [hidden] { display: none !important; }
+
+/* ── redeem ─────────────────────────────────────────────────────────── */
+.ship { margin-top: 0; gap: 13px; } .ship .two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; } .ship input:not([type=checkbox]) { padding: 10px 12px; }
+.ship .check { display: flex; grid-auto-flow: column; align-items: center; gap: 10px; letter-spacing: .04em; text-transform: none; font-size: 12.5px; color: var(--bone); } .ship .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ship .btn { justify-self: start; } .fine.bad { color: #e08a72; min-height: 0; margin: 0; } .fine.bad:empty { display: none; }
+#redeem .d-body h2 { margin-bottom: 14px; } #redeem .d-img img { object-fit: cover; }

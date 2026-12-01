@@ -52,7 +52,7 @@ artwork held by the studio.
 - regulated financial advice of any kind.
 
 **Expected value is below the box price and we publish it.** At the time of
-writing, a box has an expected value of 74% of its price (0.37 HYPE on a 0.5 HYPE box). The difference funds the
+writing, a box has an expected value of 74% of its price (0.259 HYPE on a 0.35 HYPE box). The difference funds the
 studio, the vault, and the physical programme. Buy boxes because you want the
 objects, not because you expect a return.
 

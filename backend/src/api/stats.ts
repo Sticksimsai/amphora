@@ -15,7 +15,7 @@ const bal = hypeBalance;
 /** Box price and EV in HYPE, from the DB row sync.ts mirrors off the chain. */
 async function machineOne() {
   const [m] = await db.select().from(machines).where(eq(machines.machineId, 1));
-  const price = m?.priceHype ?? Number(process.env.BOX_PRICE_HYPE ?? 0.5);
+  const price = m?.priceHype ?? Number(process.env.BOX_PRICE_HYPE ?? 0.35);
   return { price, ev: price * 0.74 };
 }
 

@@ -35,7 +35,7 @@ const POOL = LAUNCHPAD.pool;
 const WHYPE = LAUNCHPAD.whype;
 const ROUTER = LAUNCHPAD.swapRouter;
 const TREASURY_KEY = (process.env.TREASURY_PRIVATE_KEY ?? process.env.OPS_PRIVATE_KEY) as `0x${string}`;
-const BOX_PRICE = Number(process.env.BOX_PRICE_HYPE ?? 0.5);
+const BOX_PRICE = Number(process.env.BOX_PRICE_HYPE ?? 0.35);
 
 const ENABLED = process.env.BUYBACK_ENABLED === 'true';
 const OPERATING_SHARE = Number(process.env.OPERATING_SHARE ?? 0.5);

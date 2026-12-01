@@ -138,12 +138,14 @@ work   = keccak256(result, "ART") % total weight of the class</code></pre>
 
     <section id="redeem">
       <h2>Redeeming the object</h2>
-      <p>Any Sherd can be redeemed for a sealed card with a chip inside and a signed certificate of authenticity. Redeeming permanently binds the Sherd to that card: one number, one object.</p>
+      <p>Any Sherd can be redeemed for a sealed card with a chip inside and a signed certificate of authenticity. You redeem from <a href="sherds.html">Your Sherds</a>: give a shipping address, sign a message with your wallet, and the order is placed.</p>
       <ul>
-        <li>A redeemed Sherd can no longer be sold to the Ferryman.</li>
-        <li>Shipping costs, regions and timings are not final and will be published here before redemption opens.</li>
+        <li><b>It is permanent.</b> The moment the order is placed, the Sherd is locked to its card. It cannot be sold to the Ferryman, sent, or sold to anyone else, and this cannot be reversed, even if delivery goes wrong.</li>
+        <li><b>Only the holder can do it.</b> The request must be signed by the wallet that holds the Sherd.</li>
+        <li><b>The Sherd stays in your wallet</b> as the card's on-chain record.</li>
+        <li>You can follow an order from placed to delivered on the same page.</li>
       </ul>
-      <p class="note">Redemption is not open yet.</p>
+      <p class="note">Redemption is not open yet. Shipping costs, regions and timings will be published here before it opens.</p>
     </section>
 
     <section id="collection">
@@ -205,7 +207,7 @@ work   = keccak256(result, "ART") % total weight of the class</code></pre>
 <script>
 (() => {
   const C = window.AMPHORA, box = C.boxPriceHype, cls = C.classes, G = { Mortal: 'VII', Hero: 'X', Olympian: 'Ω' };
-  const f = (n, d = 2) => n.toFixed(d), n0 = (n) => Math.round(n).toLocaleString('en');
+  const sm = (n) => { const s = n.toFixed(4).replace(/0+$/, ''); return (s.split('.')[1] || '').length < 2 ? n.toFixed(2) : s; }, f = (n, d) => d === undefined ? sm(n) : n.toFixed(d), n0 = (n) => Math.round(n).toLocaleString('en');
   const pct = (p) => p >= 0.9995 ? '>99.9%' : p < 0.0005 ? '<0.1%' : (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%';
   const odds = (k) => k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(2) + '%' : '1 in ' + n0(1e6 / k.ppm);
   let ev = 0; cls.forEach((k) => { ev += box * k.markX * k.ppm / 1e6; });

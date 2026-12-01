@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parseAbi, getAddress } from 'viem';
+import { parseAbi, getAddress, verifyMessage } from 'viem';
 import { publicClient, walletClient } from '../chain/elysium';
 import { db } from '../db/client';
 import { sql } from 'drizzle-orm';
@@ -60,10 +60,20 @@ export async function redeemRoutes(app: FastifyInstance) {
       tokenId: z.string(),
       holder: z.string(),
       shipping: addressSchema,
+      expires: z.number().int(),
+      signature: z.string().regex(/^0x[0-9a-fA-F]+$/),
     }).parse(req.body);
 
     const tokenId = BigInt(body.tokenId);
     const holder = getAddress(body.holder);
+
+    // Redeeming locks the Sherd for good, so it needs the holder's signature.
+    // Without it anyone could post a holder's address and soulbind their Sherd.
+    const now = Math.floor(Date.now() / 1000);
+    if (body.expires < now || body.expires > now + 900) return reply.code(400).send({ error: 'expired', message: 'That request has expired. Try again.' });
+    const message = `Amphora: redeem Sherd #${tokenId} as a physical card\nThis locks the Sherd permanently.\nHolder: ${holder.toLowerCase()}\nExpires: ${body.expires}`;
+    const signed = await verifyMessage({ address: holder, message, signature: body.signature as `0x${string}` }).catch(() => false);
+    if (!signed) return reply.code(401).send({ error: 'bad_signature', message: 'The request was not signed by the wallet that holds this Sherd.' });
 
     const owner = await publicClient.readContract({
       address: CERT, abi: certAbi, functionName: 'ownerOf', args: [tokenId] });
