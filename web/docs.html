@@ -146,7 +146,7 @@ work   = keccak256(result, "ART") % total weight of the class</code></pre>
 
     <section id="collection">
       <h2>The collection</h2>
-      <p>Season I is <em>The Fractured Fresco</em>: the studio's own work, 542 works divided into numbered editions: 500 Mortal, 29 Hero and 13 Olympian. Starting with work the studio fully controls was deliberate. Works bought at auction are meant to enter the same machine later.</p>
+      <p>Season I is <em>The Fractured Fresco</em>: the studio's own work, 518 works divided into numbered editions: 479 Mortal, 29 Hero and 10 Olympian. Starting with work the studio fully controls was deliberate. Works bought at auction are meant to enter the same machine later.</p>
       <div class="scroll"><table class="grid" id="t-ed"></table></div>
       <p>Every work, with its class, chapter and chance, is on the <a href="collection.html">collection page</a>.</p>
     </section>
@@ -218,7 +218,7 @@ work   = keccak256(result, "ART") % total weight of the class</code></pre>
   T('t-odds', ['Class', 'Grade', 'Parts per million', 'Chance', 'Winning numbers', 'Mark (HYPE)'], cls.map((k) => { const a = acc; acc += k.ppm; return [k.name, G[k.name], n0(k.ppm), odds(k), `${n0(a)} to ${n0(acc - 1)}`, f(box * k.markX)]; }));
   T('t-ev', ['Class', 'Mark', 'Chance', 'Contribution'], cls.map((k) => [k.name, f(box * k.markX), (k.ppm / 1e4).toFixed(4) + '%', f(box * k.markX * k.ppm / 1e6, 4)]).concat([['<b>Expected value</b>', '', '', `<b>${f(ev, 4)} HYPE</b>`], ['Box price', '', '', f(box, 4) + ' HYPE'], ['Return', '', '', V.retpct + '%']]));
   T('t-desk', ['Class', 'Mark (HYPE)', 'Ferryman pays (HYPE)', 'As a share of the box'], cls.map((k) => [k.name, f(box * k.markX), f(box * k.markX * C.deskRate), Math.round(k.markX * C.deskRate * 100) + '%']));
-  const WORKS = { Mortal: 500, Hero: 29, Olympian: 13 };
+  const WORKS = { Mortal: 479, Hero: 29, Olympian: 10 };
   T('t-ed', ['Class', 'Grade', 'Works', 'Edition per work', 'Sherds in total'], cls.map((k) => [k.name, G[k.name], WORKS[k.name], k.edition, n0(WORKS[k.name] * k.edition)]));
   const N = document.getElementById('n');
   function calc() {
