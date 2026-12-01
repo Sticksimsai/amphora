@@ -18,7 +18,8 @@ window.AMPHORA = {
   heroVideo: 'https://d8j0ntlcm91z4.cloudfront.net/user_38mxUVWFOcVXT8mCZ9tfkU8JtiI/hf_20261111_180348_5bb31511-8218-4143-9223-4814c3d3a174.mp4',
 
   // Set after deployment (contracts/script/Deploy.s.sol prints it).
-  GACHA: '',
+  GACHA: '',            // GachaMachine address, set at deploy
+  SHERD: '',            // ShareCertificate721 address, set at deploy
   machineId: 1,
 
   // Optional: the backend. When set, the ladder is read live from /public/machines.

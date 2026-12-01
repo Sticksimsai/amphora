@@ -14,6 +14,7 @@
   <nav>
     <a href="index.html#machine">Rarities</a>
     <a href="collection.html">Collection</a>
+    <a href="sherds.html">Your Sherds</a>
     <a href="docs.html">Docs</a>
     <a href="verify.html" aria-current="page">Verify</a>
   </nav>
@@ -25,6 +26,11 @@
     <p class="eyebrow">Verifier</p>
     <h1>Check a draw <em>yourself</em></h1>
     <p class="lede">Paste the four public values of any settled draw. This page redoes the contract's arithmetic in your browser and tells you which class the draw had to produce. Nothing is sent anywhere.</p>
+
+    <form class="verify load" id="lf" autocomplete="off" hidden>
+      <label>Load a draw from the chain <small>by its draw number</small><input id="l-id" inputmode="numeric" placeholder="1"></label>
+      <div class="actions"><button class="btn" type="submit">Load and verify</button></div>
+    </form>
 
     <form class="verify" id="vf" autocomplete="off" spellcheck="false">
       <label>Revealed server seed <small>bytes32, from the settle transaction</small><input id="v-server" placeholder="0x…"></label>
@@ -59,6 +65,7 @@
 
 <script src="config.js"></script>
 <script src="keccak.js"></script>
+<script src="chain.js"></script>
 <script>
 (() => {
   const C = window.AMPHORA, { keccak256, fromHex, toHex } = window.K, $ = (i) => document.getElementById(i);
@@ -91,6 +98,25 @@
     } catch (err) { out.className = 'verdict bad'; out.innerHTML = `<p>${err.message}</p>`; }
     out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
+  // With the contracts live (or in preview), a draw number is enough: the rest is read from the chain.
+  const CH = window.CH;
+  async function loadDraw(id) {
+    const out = $('v-out');
+    try {
+      const d = await CH.draw(id); if (!d.exists) throw new Error(`There is no draw ${id}.`);
+      if (!d.settled || !d.certificateId) throw new Error(`Draw ${id} has not been settled, so its seed has not been revealed.`);
+      const seed = await CH.seedOf(d.seedIndex);
+      $('v-server').value = seed; $('v-commit').value = toHex(keccak256(fromHex(seed))); $('v-client').value = d.clientSeed; $('v-user').value = d.user; $('v-id').value = d.id;
+      $('vf').requestSubmit();
+      const k = C.classes[d.tier - 1], rec = document.createElement('p'); rec.className = 'fine left';
+      rec.textContent = `The chain recorded this draw as ${k ? k.name : 'tier ' + d.tier}. The commitment shown is the hash of the revealed seed; compare it with the seed revealed by the following draw to check the chain of seeds.`;
+      out.appendChild(rec);
+    } catch (e) { out.hidden = false; out.className = 'verdict bad'; out.innerHTML = `<p>${e.message}</p>`; }
+  }
+  if (CH.live) { $('lf').hidden = false; $('v-note').hidden = true; $('lf').addEventListener('submit', (e) => { e.preventDefault(); const id = $('l-id').value.trim(); if (/^\d+$/.test(id)) loadDraw(Number(id)); }); }
+  const q = new URLSearchParams(location.search);
+  if (q.get('draw') && CH.live) { $('l-id').value = q.get('draw'); loadDraw(Number(q.get('draw'))); }
+
   $('v-ex').onclick = () => {
     const r = (n) => crypto.getRandomValues(new Uint8Array(n)), s = r(32);
     $('v-server').value = toHex(s); $('v-commit').value = toHex(keccak256(s)); $('v-client').value = toHex(r(32)); $('v-user').value = toHex(r(20)); $('v-id').value = 1 + (r(1)[0] % 200);

@@ -23,6 +23,7 @@
     <a href="#machine">Rarities</a>
     <a href="#how">How it works</a>
     <a href="collection.html">Collection</a>
+    <a href="sherds.html">Your Sherds</a>
     <a href="docs.html">Docs</a>
     <a href="verify.html">Verify</a>
   </nav>
@@ -159,7 +160,32 @@
   <p class="fine dim">Preview build · contracts not yet deployed · the wall painting is a generated backdrop, not a work in the collection</p>
 </footer>
 
+<dialog id="reveal" class="reveal" aria-labelledby="rv-title">
+  <button class="x" id="rv-x" aria-label="Close">×</button>
+  <div class="rv-stage">
+    <i class="rays" aria-hidden="true"></i>
+    <div class="flip sealed" id="rv-card">
+      <div class="face back"><img src="img/card-back.jpg" alt=""></div>
+      <div class="face front"><img id="rv-art" src="img/card-back.jpg" alt=""><i class="sheen" aria-hidden="true"></i></div>
+    </div>
+  </div>
+  <div class="d-body">
+    <p class="eyebrow" id="rv-eyebrow"></p>
+    <h2 id="rv-title"></h2>
+    <dl id="rv-facts"></dl>
+    <p class="fine left" id="rv-note" role="status"></p>
+    <button class="btn" id="rv-refund" hidden></button>
+    <div class="actions" id="rv-actions" hidden>
+      <button class="btn" id="rv-again">Draw again</button>
+      <a class="btn ghost" id="rv-sherds" href="sherds.html">Your Sherds</a>
+      <a class="btn ghost" id="rv-verify" href="verify.html">Verify</a>
+    </div>
+  </div>
+</dialog>
+
 <script src="config.js"></script>
+<script src="keccak.js"></script>
+<script src="chain.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

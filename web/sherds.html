@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Sherds · Amphora</title>
+<meta name="description" content="The Sherds in your wallet, what the Ferryman pays for them, and your draws.">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="sub">
+<header class="bar solid">
+  <a class="brand" href="index.html" aria-label="Amphora"><img src="img/logo-wordmark.svg" alt="Amphora"></a>
+  <nav>
+    <a href="index.html#machine">Rarities</a>
+    <a href="collection.html">Collection</a>
+    <a href="sherds.html" aria-current="page">Your Sherds</a>
+    <a href="docs.html">Docs</a>
+    <a href="verify.html">Verify</a>
+  </nav>
+  <a class="btn" href="index.html">Draw</a>
+</header>
+
+<main class="coll">
+  <header class="coll-head">
+    <p class="eyebrow">Your wallet</p>
+    <h1>Your <em>Sherds</em></h1>
+    <p class="lede" id="s-lede">Connect the wallet you draw with to see what it holds.</p>
+    <div class="actions" id="s-connect"><button class="btn" id="s-btn">Connect</button></div>
+    <dl class="tally" id="s-tally" hidden></dl>
+  </header>
+  <p class="fine left" id="s-msg" role="status"></p>
+  <div class="wall-grid sherds" id="s-grid"></div>
+
+  <section class="draws" id="s-draws" hidden>
+    <h2>Your draws</h2>
+    <p class="fine left">Draws opened from this browser. A draw that is not settled within ten minutes can be refunded here.</p>
+    <div class="scroll"><table class="grid" id="s-table"></table></div>
+  </section>
+</main>
+<footer>
+  <img src="img/logo-wordmark.svg" alt="Amphora" class="foot-mark">
+  <p class="foot-links"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a></p>
+  <p class="fine">Boxes are randomised. Expected value is below the box price. HYPE is volatile. Only spend what you can afford to lose. Not available where prohibited.</p>
+  <p class="fine dim">Preview build · contracts not yet deployed</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="keccak.js"></script>
+<script src="chain.js"></script>
+<script>
+(() => {
+  const C = window.AMPHORA, CH = window.CH, $ = (i) => document.getElementById(i), G = ['VII', 'X', 'Ω'];
+  const f = (n) => n.toFixed(2), msg = (t) => { $('s-msg').textContent = t; };
+  const err = (e) => e.code === 4001 ? 'Cancelled. Nothing was sent.' : (e.message || 'That did not go through.');
+  const canSell = CH.preview || !!C.api;
+  let price = null, list = [];
+
+  async function load() {
+    const me = CH.account; price = (await CH.machine()).priceWei;
+    list = CH.hasSherd ? await CH.sherds(me) : [];
+    for (const s of list) { s.cls = CH.classOfValue(s.mintValueWei, price); s.work = await CH.workFor(s.artworkId); s.mark = CH.hype(s.mintValueWei); }
+    const total = list.reduce((a, s) => a + s.mark, 0), sellable = list.filter((s) => !s.redeemed).reduce((a, s) => a + s.mark, 0);
+    $('s-lede').textContent = list.length ? `${me.slice(0, 6)}…${me.slice(-4)} holds ${list.length} Sherd${list.length === 1 ? '' : 's'}.` : `${me.slice(0, 6)}…${me.slice(-4)} holds no Sherds yet.`;
+    $('s-connect').hidden = true; $('s-tally').hidden = false;
+    $('s-tally').innerHTML = [['Sherds', list.length], ['Total mark', f(total) + ' HYPE'], ['Ferryman would pay', f(sellable * C.deskRate) + ' HYPE'], ['Wallet', f(CH.hype(await CH.balance())) + ' HYPE']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('s-grid').innerHTML = list.map((s, i) => { const k = C.classes[s.cls];
+      return `<article class="tile c${s.cls}" style="--i:${i * 40}ms"><img src="${s.work ? `img/works/t/${s.work.id}.webp` : `img/slab-${k.name.toLowerCase()}.webp`}" alt="" loading="lazy">` +
+        `<span class="cap"><b>${s.work ? s.work.title : 'Work ' + s.artworkId}</b><i>${k.name} ${G[s.cls]} · No. ${s.serial} of ${k.edition}</i><i>Sherd ${s.id} · mark ${f(s.mark)} HYPE</i></span>` +
+        `<div class="acts" data-id="${s.id}">${s.redeemed ? '<span class="tag">Redeemed</span>' : `<button class="btn sm" data-sell="${s.id}" ${canSell ? '' : 'disabled'}>${canSell ? `Sell · ${f(s.mark * C.deskRate)} HYPE` : 'Ferryman not open'}</button>`}</div></article>`; }).join('') ||
+      `<p class="fine left">Nothing here yet. <a href="${CH.link('index.html')}">Draw a fragment</a>.</p>`;
+    await draws();
+  }
+  async function draws() {
+    const mine = CH.mine(); if (!mine.length) { $('s-draws').hidden = true; return; }
+    const now = Math.floor(Date.now() / 1000), rows = [];
+    for (const r of mine.slice(0, 25)) {
+      const d = await CH.draw(r.id).catch(() => null); if (!d || !d.exists || d.user.toLowerCase() !== CH.account.toLowerCase()) continue;
+      let state, act = '';
+      if (d.settled && d.certificateId) { const k = C.classes[d.tier - 1]; state = `${k.name} ${G[d.tier - 1]}`; act = `<a href="${CH.link('verify.html?draw=' + d.id)}">Verify</a>`; }
+      else if (d.settled) state = 'Refunded';
+      else if (now >= d.openedAt + CH.DEADLINE) { state = 'Not settled'; act = `<button class="btn sm" data-refund="${d.id}">Refund ${f(CH.hype(d.pricePaid))} HYPE</button>`; }
+      else state = `Settling, refundable in ${Math.ceil((d.openedAt + CH.DEADLINE - now) / 60)} min`;
+      rows.push(`<tr><td>No. ${d.id}</td><td>${new Date(d.openedAt * 1000).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</td><td>${f(CH.hype(d.pricePaid))}</td><td>${state}</td><td>${act}</td></tr>`);
+    }
+    $('s-draws').hidden = rows.length === 0;
+    $('s-table').innerHTML = '<thead><tr><th>Draw</th><th>Opened</th><th>Paid (HYPE)</th><th>Result</th><th></th></tr></thead><tbody>' + rows.join('') + '</tbody>';
+  }
+  // Selling is final, so it takes two presses.
+  $('s-grid').addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return; const box = b.closest('.acts'), id = Number(box.dataset.id), s = list.find((x) => x.id === id), pay = s.mark * C.deskRate;
+    if (b.dataset.sell) { box.innerHTML = `<span class="ask">Sell for ${f(pay)} HYPE? This cannot be undone.</span><button class="btn sm" data-yes="1">Sell</button><button class="btn sm ghost" data-no="1">Keep</button>`; return; }
+    if (b.dataset.no) return load();
+    if (b.dataset.yes) {
+      try {
+        b.disabled = true; b.textContent = 'Selling';
+        if (CH.preview) { await new Promise((r) => setTimeout(r, 900)); CH.mock.sell(id); }
+        else {
+          const expires = Math.floor(Date.now() / 1000) + 600, holder = CH.account.toLowerCase();
+          const text = `Amphora: sell Sherd #${id} to the Ferryman\nHolder: ${holder}\nExpires: ${expires}`;
+          const signature = await CH.rpc('personal_sign', ['0x' + [...new TextEncoder().encode(text)].map((x) => x.toString(16).padStart(2, '0')).join(''), CH.account]);
+          const r = await fetch(C.api + '/desk/sell', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ certId: String(id), holder, expires, signature }) });
+          const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || j.error || 'The Ferryman could not buy this Sherd right now. It has not moved.');
+        }
+        msg(`Sold Sherd ${id} to the Ferryman for ${f(pay)} HYPE.`); await load();
+      } catch (x) { msg(err(x)); await load(); }
+    }
+  });
+  $('s-table').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-refund]'); if (!b) return;
+    try { b.disabled = true; b.textContent = 'Confirm in your wallet'; await CH.refund(Number(b.dataset.refund)); msg(`Draw ${b.dataset.refund} refunded.`); await load(); } catch (x) { msg(err(x)); b.disabled = false; b.textContent = 'Try again'; }
+  });
+  async function go() { try { $('s-btn').disabled = true; await CH.connect(); if (!CH.live) { $('s-lede').textContent = 'The contracts are not deployed yet, so there is nothing to read. '; $('s-lede').insertAdjacentHTML('beforeend', '<a href="sherds.html?preview">See this page on a simulated chain</a>.'); $('s-connect').hidden = true; return; } await load(); } catch (e) { msg(err(e)); $('s-btn').disabled = false; } }
+  $('s-btn').onclick = go;
+  if (CH.preview) go();
+  else if (!CH.live) { $('s-lede').innerHTML = 'The contracts are not deployed yet, so there is nothing to read. <a href="sherds.html?preview">See this page on a simulated chain</a>.'; $('s-connect').hidden = true; }
+})();
+</script>
+</body>
+</html>

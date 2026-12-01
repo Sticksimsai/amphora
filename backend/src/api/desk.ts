@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { parseAbi, getAddress, keccak256, toBytes } from 'viem';
+import { parseAbi, getAddress, keccak256, toBytes, verifyMessage } from 'viem';
 import { publicClient, walletClient, toHype, explorerTx } from '../chain/elysium';
 import { db } from '../db/client';
 import { deskTrades } from '../db/schema';
@@ -51,9 +51,17 @@ export async function deskRoutes(app: FastifyInstance) {
   });
 
   app.post('/desk/sell', async (req, reply) => {
-    const { certId, holder } = req.body as { certId: string; holder: string };
+    const { certId, holder, expires, signature } = req.body as { certId: string; holder: string; expires: number; signature: `0x${string}` };
     const id = BigInt(certId);
     const seller = getAddress(holder);
+
+    // The holder must sign the sale. Without this, anyone could post someone
+    // else's address and force their Sherd to the desk at 80% of its mark.
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isInteger(expires) || expires < now || expires > now + 900) return reply.code(400).send({ error: 'expired', message: 'That request has expired. Try again.' });
+    const message = `Amphora: sell Sherd #${id} to the Ferryman\nHolder: ${seller.toLowerCase()}\nExpires: ${expires}`;
+    const signed = typeof signature === 'string' && await verifyMessage({ address: seller, message, signature }).catch(() => false);
+    if (!signed) return reply.code(401).send({ error: 'bad_signature', message: 'The sale was not signed by the wallet that holds this Sherd.' });
 
     const owner = await publicClient.readContract({ address: CERT, abi: certAbi, functionName: 'ownerOf', args: [id] });
     if (getAddress(owner) !== seller) return reply.code(400).send({ error: 'not the holder' });

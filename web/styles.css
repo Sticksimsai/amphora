@@ -344,3 +344,30 @@ dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1f
 .d-body .actions { margin-top: auto; padding-top: 18px; }
 dialog .x { position: absolute; right: 10px; top: 6px; background: none; border: 0; color: var(--ash); font: 300 28px/1 var(--sans); cursor: pointer; z-index: 2; } dialog .x:hover { color: var(--accent); }
 @media (max-width: 720px) { dialog[open] { grid-template-columns: 1fr; } .d-img img { max-height: 46vh; } .wall-grid { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; } .filters { position: static; } .filters input { margin-left: 0; width: 100%; } .coll { padding-top: 104px; } }
+
+/* ── the reveal, and the preview bar ────────────────────────────────── */
+.preview-bar { position: fixed; left: 50%; bottom: 14px; translate: -50% 0; z-index: 40; margin: 0; padding: 9px 16px; background: #101312; border: 1px dashed var(--accent); font: 400 11.5px/1.4 var(--sans); color: var(--bone); white-space: nowrap; max-width: calc(100vw - 20px); overflow: hidden; text-overflow: ellipsis; }
+.preview-bar a { color: var(--accent); margin-left: 10px; }
+.reveal .rv-stage { position: relative; display: grid; place-items: center; padding: 36px 24px; background: radial-gradient(circle at 50% 46%, rgba(214,170,110,.16), transparent 62%); perspective: 1100px; overflow: hidden; min-height: 420px; }
+.reveal.won .rv-stage { background: radial-gradient(circle at 50% 46%, rgba(200,246,231,.2), transparent 62%); }
+.reveal .rays { position: absolute; left: 50%; top: 50%; width: 560px; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: .45;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 55%, transparent) 0 .35deg, transparent .35deg 7.5deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 24%, #000 32%, transparent 68%); mask: radial-gradient(circle, transparent 0 24%, #000 32%, transparent 68%); animation: wheel 60s linear infinite; }
+.reveal.won .rays { opacity: 1; animation-duration: 18s; }
+.reveal .flip { width: min(250px, 62vw); aspect-ratio: 3 / 4; cursor: default; }
+.reveal .face img { object-fit: cover; border-radius: 10px; filter: none; box-shadow: 0 26px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(236,233,224,.14); }
+.reveal .flip.waiting { animation: wait 2.4s ease-in-out infinite; }
+@keyframes wait { 50% { translate: 0 -10px; rotate: 1.2deg; } }
+.reveal .d-body h2 { margin-bottom: 18px; } .reveal #rv-refund { margin-top: 8px; align-self: flex-start; }
+.reveal .actions { flex-wrap: wrap; }
+
+/* ── your Sherds ────────────────────────────────────────────────────── */
+.coll-head .tally { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--smoke); }
+.coll-head .actions { margin-top: 20px; } #s-msg { min-height: 1.7em; margin: 18px 0 8px; color: var(--accent); }
+.sherds .tile { cursor: default; } .sherds .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.btn.sm { padding: 8px 12px; font-size: 9px; letter-spacing: .18em; } .btn[disabled] { opacity: .45; cursor: not-allowed; }
+.acts .ask { flex-basis: 100%; font: 400 11.5px/1.5 var(--sans); color: var(--bone); } .acts .tag { font: 500 9px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ash); }
+.draws { margin-top: 64px; } .draws h2 { font: 400 clamp(21px, 2.4vw, 27px)/1.15 var(--display); text-transform: uppercase; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--smoke); }
+.draws .grid td:first-child { font: 400 13px var(--mono); } .draws a { color: var(--accent); }
+.verify.load { padding-bottom: 26px; margin-bottom: 4px; border-bottom: 1px solid var(--smoke); }
+[hidden] { display: none !important; }

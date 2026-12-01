@@ -194,69 +194,77 @@
     requestAnimationFrame(dust);
   }
 
-  // ── wallet: EIP-6963 discovery, hand-defined chain, one payable transaction ──
-  const HEX = '0x' + C.chainId.toString(16);
-  const SEL_OPEN = '0xfc834bcb';       // openBox(uint32,bytes32)
-  const SEL_MACHINES = '0x65a08916';   // machines(uint32) -> (uint128 priceWei, bool active, uint32 version)
-  const pad = (h) => h.replace(/^0x/, '').padStart(64, '0');
-  const say = (html) => { $('status').innerHTML = html; };
-  const live = /^0x[0-9a-fA-F]{40}$/.test(C.GACHA);
-  let provider = null, account = null, priceWei = null;
+  // ── the draw: connect, open a box, wait for it to settle, reveal ────────
+  const CH = window.CH, say = (html) => { $('status').innerHTML = html; };
+  const btn = $('draw'), rv = $('reveal'); let priceWei = null, watching = null;
+  const errText = (e) => e.code === 4001 ? 'Cancelled. Nothing was sent.' : /WrongPayment/.test(e.message || '') ? 'The box price changed. Try again.' : (e.message || 'That did not go through.');
 
-  const found = [];
-  addEventListener('eip6963:announceProvider', (e) => { if (!found.some((f) => f.info.uuid === e.detail.info.uuid)) found.push(e.detail); });
-  dispatchEvent(new Event('eip6963:requestProvider'));
-  const rpc = (method, params) => provider.request({ method, params });
-
-  async function ensureChain() {
-    try { await rpc('wallet_switchEthereumChain', [{ chainId: HEX }]); }
-    catch (e) {
-      if (e.code !== 4902 && !/unrecognized|not been added|unknown chain/i.test(e.message || '')) throw e;
-      await rpc('wallet_addEthereumChain', [{ chainId: HEX, chainName: C.chainName,
-        nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 }, rpcUrls: [C.rpcUrl], blockExplorerUrls: [C.explorer] }]);
-    }
-    // Several wallets resolve the switch without switching. Read it back.
-    if (parseInt(await rpc('eth_chainId', []), 16) !== C.chainId) throw new Error('Switch your wallet to Elysium to continue.');
-  }
   async function refresh() {
-    if (!account) return;
-    const bal = BigInt(await rpc('eth_getBalance', [account, 'latest']));
-    $('wallet').textContent = account.slice(0, 6) + '…' + account.slice(-4);
-    if (!live) { say(`${fmt(Number(bal) / 1e18)} HYPE in this wallet. The amphora is not open yet.`); return; }
-    const out = await rpc('eth_call', [{ to: C.GACHA, data: SEL_MACHINES + pad(C.machineId.toString(16)) }, 'latest']);
-    priceWei = BigInt('0x' + out.slice(2, 66));
-    const active = BigInt('0x' + out.slice(66, 130)) === 1n, btn = $('draw');
-    if (!active) { btn.disabled = true; btn.textContent = 'Closed'; say(''); return; }
+    if (!CH.account) return;
+    const bal = await CH.balance(); $('wallet').textContent = CH.account.slice(0, 6) + '…' + CH.account.slice(-4);
+    if (!CH.live) { say(`${fmt(CH.hype(bal))} HYPE in this wallet. The amphora is not open yet.`); return; }
+    const m = await CH.machine(); priceWei = m.priceWei;
+    if (!m.active) { btn.disabled = true; btn.textContent = 'Closed'; say(''); return; }
     if (bal < priceWei + 10n ** 15n) {
       btn.disabled = false; btn.textContent = 'Get HYPE on Elysium'; btn.onclick = () => open(C.bridge, '_blank', 'noopener');
-      say(`${fmt(Number(bal) / 1e18)} HYPE here. A box needs ${fmt(Number(priceWei) / 1e18)} plus gas.`); return;
+      say(`${fmt(CH.hype(bal))} HYPE here. A box needs ${fmt(CH.hype(priceWei))} plus gas.`); return;
     }
-    btn.disabled = false; btn.textContent = `Draw · ${fmt(Number(priceWei) / 1e18)} HYPE`; btn.onclick = buy; say('');
+    btn.disabled = false; btn.textContent = `Draw · ${fmt(CH.hype(priceWei))} HYPE`; btn.onclick = buy;
+    if (!watching) say(`${fmt(CH.hype(bal))} HYPE in this wallet.`);
   }
-  async function connect() {
-    try {
-      provider = (found[0] && found[0].provider) || window.ethereum;
-      if (!provider) { say('No wallet found. Install one, then reload.'); return; }
-      [account] = await rpc('eth_requestAccounts', []);
-      await ensureChain();
-      provider.on && provider.on('chainChanged', () => location.reload());
-      provider.on && provider.on('accountsChanged', (a) => { account = a[0] || null; account ? refresh() : location.reload(); });
-      await refresh();
-    } catch (e) { say(e.message || 'Could not connect.'); }
-  }
+  async function connect() { try { await CH.connect(); await refresh(); resume(); } catch (e) { say(errText(e)); } }
   async function buy() {
-    const btn = $('draw');
     try {
-      btn.disabled = true; await ensureChain();
-      await refresh(); btn.disabled = true;                 // re-read the price: exact amount or it reverts
+      btn.disabled = true; await refresh(); btn.disabled = true;      // re-read the price: exact amount or it reverts
       say('Confirm in your wallet. One transaction, nothing to approve first.');
-      const hash = await rpc('eth_sendTransaction', [{ from: account, to: C.GACHA, value: '0x' + priceWei.toString(16),
-        data: SEL_OPEN + pad(C.machineId.toString(16)) + hex(32) }]);
-      say(`Box opened. <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">View the transaction</a>. Not settled in ten minutes? Take your HYPE back from the contract.`);
-    } catch (e) {
-      say(e.code === 4001 ? 'Cancelled. Nothing was sent.' : /WrongPayment/.test(e.message || '') ? 'The box price changed. Try again.' : (e.message || 'The transaction did not go through.'));
-    } finally { refresh().catch(() => {}); }
+      stageReveal(); const d = await CH.openBox(priceWei);
+      await watch(d.id);
+    } catch (e) { if (rv.open) rv.close(); say(errText(e)); }
+    finally { refresh().catch(() => {}); }
   }
+  // The reveal: a sealed card that waits, then turns to the work you drew.
+  function stageReveal() {
+    $('rv-card').className = 'flip sealed waiting'; $('rv-eyebrow').textContent = 'Opening'; $('rv-title').textContent = 'Waiting for the draw';
+    $('rv-facts').innerHTML = ''; $('rv-note').textContent = 'Your box is open. The draw settles in a second transaction, usually within a few seconds.';
+    $('rv-actions').hidden = true; $('rv-refund').hidden = true; if (!rv.open) rv.showModal();
+  }
+  async function watch(id) {
+    watching = id; if (!rv.open) stageReveal();
+    for (;;) {
+      const d = await CH.draw(id);
+      if (d.settled && d.certificateId) { watching = null; return shown(d); }
+      if (d.settled) { watching = null; rv.close(); say(`Draw ${id} was refunded.`); return; }
+      const left = d.openedAt + CH.DEADLINE - Math.floor(Date.now() / 1000);
+      if (left <= 0) {
+        $('rv-eyebrow').textContent = 'Not settled'; $('rv-title').textContent = 'Take your HYPE back';
+        $('rv-note').textContent = 'This draw was not settled within ten minutes. The contract will return the full box price to you now.';
+        const rb = $('rv-refund'); rb.hidden = false; rb.disabled = false; rb.textContent = `Refund ${fmt(CH.hype(d.pricePaid))} HYPE`;
+        rb.onclick = async () => { try { rb.disabled = true; rb.textContent = 'Confirm in your wallet'; await CH.refund(id); watching = null; rv.close(); say(`Refunded. ${fmt(CH.hype(d.pricePaid))} HYPE is back in your wallet.`); refresh(); } catch (e) { rb.disabled = false; rb.textContent = 'Try the refund again'; $('rv-note').textContent = errText(e); } };
+        return;
+      }
+      if (left < CH.DEADLINE - 20) $('rv-note').textContent = `Still waiting. If this is not settled in ${Math.ceil(left / 60)} min you can take the full box price back here.`;
+      await new Promise((r) => setTimeout(r, 1500));
+      if (!rv.open) { say(`Draw ${id} is still settling. <a href="${CH.link('sherds.html')}">Follow it in your Sherds</a>.`); return; }
+    }
+  }
+  async function shown(d) {
+    const k = classes[d.tier - 1] || classes[0], w = await CH.workFor(d.artworkId), mark = box * k.markX;
+    $('rv-art').src = w ? `img/works/m/${w.id}.webp` : slabOf(k.name);
+    const card = $('rv-card'); card.classList.remove('waiting'); card.classList.add('shake');
+    await new Promise((r) => setTimeout(r, still ? 0 : 620));
+    card.classList.remove('shake', 'sealed'); card.classList.add('was'); rv.classList.toggle('won', k.stars > 0);
+    $('rv-eyebrow').textContent = `You drew · ${k.name} ${GRADE[k.name]}`; $('rv-title').textContent = w ? w.title : `Work ${d.artworkId}`;
+    $('rv-facts').innerHTML = [['Mark', `${fmt(mark)} HYPE`], ['Ferryman pays', `${fmt(mark * C.deskRate)} HYPE`], ['Edition', `of ${k.edition}`], ['Draw', `No. ${d.id}`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('rv-note').textContent = 'The Sherd is in your wallet. Keep it, sell it to the Ferryman, or redeem the card once redemption opens.';
+    $('rv-verify').href = CH.link(`verify.html?draw=${d.id}`); $('rv-sherds').href = CH.link('sherds.html'); $('rv-actions').hidden = false; say('');
+  }
+  // A draw left unsettled by a closed tab is picked up again.
+  async function resume() {
+    if (!CH.live || watching) return;
+    for (const r of CH.mine().slice(0, 3)) { const d = await CH.draw(r.id).catch(() => null); if (d && d.exists && !d.settled && d.user.toLowerCase() === CH.account.toLowerCase()) { say(`Draw ${r.id} has not settled yet.`); return watch(r.id); } }
+  }
+  $('rv-x').onclick = () => rv.close(); $('rv-again').onclick = () => { rv.close(); buy(); };
   $('wallet').onclick = connect;
-  if (live) { const b = $('draw'); b.disabled = false; b.textContent = 'Connect to draw'; b.onclick = connect; }
+  if (CH.live) { btn.disabled = false; btn.textContent = 'Connect to draw'; btn.onclick = connect; }
+  else say('Not open yet. <a href="index.html?preview">Walk through a draw on a simulated chain</a>.');
 })();
