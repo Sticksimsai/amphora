@@ -10,7 +10,13 @@
   let priceWei = null, busy = false;
 
   $('o-price').textContent = fmt(box());
-  C.classes.forEach((k, i) => { $('o-c' + i).textContent = k.stocked === false ? 'Not stocked' : k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(2) + '%' : '1 in ' + Math.round(1e6 / k.ppm).toLocaleString('en'); });
+  C.classes.forEach((k, i) => {
+    $('o-c' + i).textContent = k.stocked === false ? 'Not stocked' : k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(1) + '% of boxes' : '1 in ' + Math.round(1e6 / k.ppm).toLocaleString('en') + ' boxes';
+    $('o-m' + i).textContent = 'worth ' + fmt(box() * k.markX) + ' HYPE';
+    $('o-c' + i).parentElement.style.setProperty('--w', Math.max(2, Math.sqrt(k.ppm / 1e6) * 100).toFixed(1) + '%');
+  });
+  const step = (n) => document.querySelectorAll('#v-steps li').forEach((li) => { const s = Number(li.dataset.step); li.className = s < n ? 'done' : s === n ? 'now' : ''; });
+  step(1);
 
   // The two films: a loop while it waits, and the seal breaking. Either can fail; the still remains.
   if (!still) {
@@ -45,8 +51,10 @@
     const bal = await CH.balance(); $('wallet').textContent = CH.account.slice(0, 6) + '…' + CH.account.slice(-4);
     const m = await CH.machine(); priceWei = m.priceWei; $('o-price').textContent = fmt(CH.hype(priceWei));
     if (!m.active) { btn.disabled = true; btn.textContent = 'Closed'; say('The amphora is closed for the moment.'); return; }
-    if (bal < priceWei + 10n ** 15n) { btn.disabled = false; btn.textContent = 'Get HYPE on Elysium'; btn.onclick = () => open(C.bridge, '_blank', 'noopener'); say(`${fmt(CH.hype(bal))} HYPE here. A box needs ${fmt(CH.hype(priceWei))} plus gas.`); return; }
-    btn.disabled = false; btn.textContent = `Break the seal · ${fmt(CH.hype(priceWei))} HYPE`; btn.onclick = buy; if (!busy) say(`${fmt(CH.hype(bal))} HYPE in this wallet.`);
+    if (bal < priceWei + 10n ** 15n) { step(2); btn.disabled = false; btn.textContent = 'Get HYPE on Elysium'; btn.onclick = () => open(C.bridge, '_blank', 'noopener'); say(`${fmt(CH.hype(bal))} HYPE here. A box needs ${fmt(CH.hype(priceWei))} plus gas.`); return; }
+    const n = Number((bal - 10n ** 15n) / priceWei);
+    btn.disabled = false; btn.textContent = `Break the seal · ${fmt(CH.hype(priceWei))} HYPE`; btn.onclick = buy; step(2);
+    if (!busy) say(`<b>${CH.hype(bal).toFixed(2)} HYPE</b> in your wallet, enough for ${n} ${n === 1 ? 'box' : 'boxes'}.`);
   }
   async function connect() { try { await CH.connect(); await refresh(); resume(); } catch (e) { say(errText(e)); } }
 
@@ -132,6 +140,6 @@
   window.addEventListener('amphora:drawn', () => feed.refresh());
 
   state('idle'); $('wallet').onclick = connect;
-  if (CH.live) { btn.disabled = false; btn.textContent = 'Connect to open'; btn.onclick = connect; if (CH.preview) connect(); }
+  if (CH.live) { btn.disabled = false; btn.textContent = 'Connect a wallet'; btn.onclick = connect; if (CH.preview) connect(); }
   else say('Not open yet. <a href="open.html?preview">Walk through a draw on a simulated chain</a>.');
 })();

@@ -34,15 +34,25 @@
   <section class="v-console" id="v-console">
     <p class="eyebrow">Season I · The Fractured Fresco</p>
     <h1>Break the <em>seal</em></h1>
-    <p class="copy">One box, one numbered fragment. The odds were fixed on-chain before you arrived.</p>
-    <dl class="v-facts">
-      <div><dt>Box</dt><dd><span id="o-price">0.35</span> HYPE</dd></div>
-      <div><dt>Mortal</dt><dd id="o-c0"></dd></div>
-      <div><dt>Hero</dt><dd id="o-c1"></dd></div>
-      <div><dt>Olympian</dt><dd id="o-c2"></dd></div>
-    </dl>
-    <div class="actions"><button class="btn primary" id="draw" disabled>Opening soon</button><a class="btn ghost" href="index.html#machine">The rarities</a></div>
-    <p class="fine left" id="status" role="status"></p>
+    <p class="copy">One box holds one numbered fragment. The odds were fixed on-chain before you arrived.</p>
+
+    <div class="v-price"><span id="o-price">0.35</span><small>HYPE per box</small></div>
+
+    <ul class="v-odds" aria-label="What a box can hold">
+      <li class="c0"><b>Mortal</b><span id="o-c0"></span><em id="o-m0"></em><i></i></li>
+      <li class="c1"><b>Hero</b><span id="o-c1"></span><em id="o-m1"></em><i></i></li>
+      <li class="c2"><b>Olympian</b><span id="o-c2"></span><em id="o-m2"></em><i></i></li>
+    </ul>
+
+    <button class="btn primary v-go" id="draw" disabled>Opening soon</button>
+    <p class="v-status" id="status" role="status"></p>
+
+    <ol class="v-steps" id="v-steps" aria-label="How it goes">
+      <li data-step="1"><i>1</i>Connect a wallet</li>
+      <li data-step="2"><i>2</i>Break the seal</li>
+      <li data-step="3"><i>3</i>See what you drew</li>
+    </ol>
+    <p class="v-small">Not settled in ten minutes? The contract refunds the full price. <a href="index.html#machine">Rarities</a> · <a href="docs.html#draw">How a draw works</a></p>
   </section>
 
   <section class="v-wait" id="v-wait" hidden><p class="eyebrow" id="w-eyebrow">The seal is broken</p><p class="fine" id="w-note" role="status">Settling your draw.</p><button class="btn" id="w-refund" hidden></button></section>
