@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The collection · Amphora</title>
+<meta name="description" content="Season I, The Fractured Fresco: all 542 works, by class and chapter.">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="sub">
+<header class="bar solid">
+  <a class="brand" href="index.html" aria-label="Amphora"><img src="img/logo-wordmark.svg" alt="Amphora"></a>
+  <nav>
+    <a href="index.html#machine">Rarities</a>
+    <a href="collection.html" aria-current="page">Collection</a>
+    <a href="docs.html">Docs</a>
+    <a href="verify.html">Verify</a>
+  </nav>
+  <a class="btn" href="index.html">Draw</a>
+</header>
+
+<main class="coll">
+  <header class="coll-head">
+    <p class="eyebrow">Season I · The Fractured Fresco</p>
+    <h1>The <em>collection</em></h1>
+    <p class="lede">Every work that can come out of a box, and how often its class does. <span id="c-count"></span></p>
+    <div class="filters">
+      <div class="chips" id="chips" role="group" aria-label="Class"></div>
+      <select id="chapter" aria-label="Chapter"></select>
+      <input id="q" type="search" placeholder="Search titles" aria-label="Search titles">
+    </div>
+  </header>
+  <div class="wall-grid" id="grid"></div>
+  <p class="fine" id="empty" hidden>Nothing matches. Clear the search or pick another class.</p>
+  <button class="btn ghost more" id="more" hidden>Show more</button>
+</main>
+
+<dialog id="dlg" aria-labelledby="d-title">
+  <button class="x" id="d-x" aria-label="Close">×</button>
+  <div class="d-img"><img id="d-img" alt=""></div>
+  <div class="d-body">
+    <p class="eyebrow" id="d-eyebrow"></p>
+    <h2 id="d-title"></h2>
+    <dl id="d-facts"></dl>
+    <p class="fine left" id="d-note"></p>
+    <div class="actions"><button class="btn ghost" id="d-prev">Previous</button><button class="btn ghost" id="d-next">Next</button></div>
+  </div>
+</dialog>
+<footer>
+  <img src="img/logo-wordmark.svg" alt="Amphora" class="foot-mark">
+  <p class="foot-links"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="docs.html">Docs</a><a href="verify.html">Verify a draw</a><a href="terms.html">Terms</a></p>
+  <p class="fine">Boxes are randomised. Expected value is below the box price. HYPE is volatile. Only spend what you can afford to lose. Not available where prohibited.</p>
+  <p class="fine dim">Preview build · contracts not yet deployed</p>
+</footer>
+
+<script src="config.js"></script>
+<script>
+(async () => {
+  const C = window.AMPHORA, $ = (i) => document.getElementById(i), box = C.boxPriceHype, G = ['VII', 'X', 'Ω'];
+  const f = (n) => n.toFixed(2), n0 = (n) => Math.round(n).toLocaleString('en');
+  const works = (await (await fetch('works.json')).json()).map(([id, title, cls, chapter, material, img]) => ({ id, title, cls, chapter, material, img }));
+  const per = [0, 0, 0]; works.forEach((w) => per[w.cls]++);
+  const chance = (k) => k.ppm > 5e5 ? (k.ppm / 1e4).toFixed(2) + '%' : '1 in ' + n0(1e6 / k.ppm);
+  let cls = -1, chapter = '', q = '', shown = [], limit = 60;
+
+  $('chips').innerHTML = ['All', ...C.classes.map((k) => k.name)].map((n, i) => `<button data-c="${i - 1}" aria-pressed="${i === 0}">${n}<small>${i ? per[i - 1] : works.length}</small></button>`).join('');
+  const chapters = [...new Set(works.map((w) => w.chapter))];
+  $('chapter').innerHTML = '<option value="">All chapters</option>' + chapters.map((c) => `<option>${c}</option>`).join('');
+
+  function render() {
+    const s = q.trim().toLowerCase();
+    shown = works.filter((w) => (cls < 0 || w.cls === cls) && (!chapter || w.chapter === chapter) && (!s || w.title.toLowerCase().includes(s)));
+    $('c-count').textContent = shown.length === works.length ? `${works.length} works.` : `Showing ${shown.length} of ${works.length}.`;
+    $('grid').innerHTML = shown.slice(0, limit).map((w, i) => `<button class="tile c${w.cls}" data-i="${i}" style="--i:${Math.min(i % 60, 24) * 22}ms">` +
+      (w.img ? `<img src="img/works/t/${w.id}.webp" alt="" loading="lazy" width="300" height="400">` : '<span class="pending">Image to come</span>') +
+      `<span class="cap"><b>${w.title}</b><i>${C.classes[w.cls].name} ${G[w.cls]} · ${f(box * C.classes[w.cls].markX)} HYPE</i></span></button>`).join('');
+    $('empty').hidden = shown.length > 0; $('more').hidden = shown.length <= limit;
+    if (!$('more').hidden) $('more').textContent = `Show more (${shown.length - limit} left)`;
+  }
+  $('chips').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; cls = +b.dataset.c; limit = 60; [...$('chips').children].forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); };
+  $('chapter').onchange = (e) => { chapter = e.target.value; limit = 60; render(); };
+  $('q').oninput = (e) => { q = e.target.value; limit = 60; render(); };
+  $('more').onclick = () => { limit += 120; render(); };
+
+  const dlg = $('dlg'); let at = 0;
+  function open(i) {
+    at = (i + shown.length) % shown.length; const w = shown[at], k = C.classes[w.cls], mark = box * k.markX;
+    $('d-img').innerHTML = w.img ? `<img src="img/works/m/${w.id}.webp" alt="${w.title}">` : '<span class="pending">Image to come</span>';
+    $('d-eyebrow').textContent = `${w.id} · ${w.chapter}`; $('d-title').textContent = w.title;
+    $('d-facts').innerHTML = [['Class', `${k.name} ${G[w.cls]}`], ['Finish', w.material], ['Edition', `${k.edition} Sherds`], ['Mark', `${f(mark)} HYPE`], ['Ferryman pays', `${f(mark * C.deskRate)} HYPE`], ['Class chance', chance(k)], ['This work', '1 in ' + n0(1e6 / (k.ppm / per[w.cls])) + ' boxes']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('d-note').textContent = `"This work" assumes all ${per[w.cls]} ${k.name} works carry equal weight, which is the default. Any different weight is stored on-chain.`;
+    if (!dlg.open) dlg.showModal();
+  }
+  $('grid').onclick = (e) => { const t = e.target.closest('.tile'); if (t) open(+t.dataset.i); };
+  $('d-x').onclick = () => dlg.close(); $('d-prev').onclick = () => open(at - 1); $('d-next').onclick = () => open(at + 1);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') open(at - 1); if (e.key === 'ArrowRight') open(at + 1); });
+  render();
+})();
+</script>
+</body>
+</html>
