@@ -75,7 +75,7 @@ from which machine.
 
 ## The collection
 
-Season I is *The Fractured Fresco*: the studio's own work, 541 pieces, divided
+Season I is *The Fractured Fresco*: the studio's own work, 542 pieces (500 Mortal, 29 Hero, 13 Olympian), divided
 into editions. Starting with work we fully control was deliberate. Works bought
 at auction enter the same machine later, so an ordinary box can hold a fragment
 of something famous.
