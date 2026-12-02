@@ -27,13 +27,30 @@
     $('ev').textContent = fmt(ev);
     $('evp').textContent = $('ret').textContent = Math.round(ev / box * 100);
     $('rate').textContent = Math.round(C.deskRate * 100);
-    // A thousand boxes as a thousand marks, the rare ones scattered where they fall.
-    const n = classes.map((k) => Math.round(k.ppm / 1000)), cells = new Array(1000).fill(0);
-    let seed = 2311; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let c = classes.length - 1; c > 0; c--) for (let i = 0; i < n[c]; i++) { let p; do { p = Math.floor(rnd() * 1000); } while (cells[p]); cells[p] = c; }
-    $('field').innerHTML = cells.map((c, i) => `<i class="d${c}" style="--i:${(i % 50) * 12 + Math.floor(i / 50) * 18}ms" data-name="${classes[c].name}"></i>`).join('');
-    n[0] = 1000 - n.slice(1).reduce((x, y) => x + y, 0);
-    $('field-key').innerHTML = classes.map((k, c) => `<i class="d${c}"></i>${n[c]} ${k.name}`).join('<b></b>');
+    deal(false);
+  }
+  // ── a thousand boxes: the average, or a fresh thousand drawn at the real odds ──
+  let cells = [];
+  function deal(random) {
+    const n = classes.map(() => 0); cells = new Array(1000).fill(0);
+    if (random) { for (let i = 0; i < 1000; i++) { const c = classes.indexOf(classFor(roll())); cells[i] = c; n[c]++; } }
+    else {
+      // the expected split, the rare ones scattered where a fixed seed puts them
+      classes.forEach((k, c) => { n[c] = Math.round(k.ppm / 1000); });
+      let seed = 2311; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let c = classes.length - 1; c > 0; c--) for (let i = 0; i < n[c]; i++) { let p; do { p = Math.floor(rnd() * 1000); } while (cells[p]); cells[p] = c; }
+      n[0] = 1000 - n.slice(1).reduce((x, y) => x + y, 0);
+    }
+    const f = $('field'), cols = innerWidth <= 820 ? 40 : 50;
+    f.classList.remove('dealt'); void f.offsetWidth;
+    f.innerHTML = cells.map((c, i) => `<i class="d${c}${classes[c].name === picked ? ' on' : ''}" style="--i:${(i % cols) * 14 + Math.floor(i / cols) * 22}ms" data-i="${i}" data-name="${classes[c].name}"></i>`).join('');
+    f.classList.add('dealt');
+    $('th-title').textContent = random ? 'This thousand, drawn just now' : 'One thousand boxes, on average';
+    $('th-avg').hidden = !random; $('thousand').classList.toggle('fresh', random);
+    $('field-key').innerHTML = classes.map((k, c) => `<button class="d${c}" data-name="${k.name}"><i></i><b>${n[c]}</b>${k.name}<small>${(n[c] / 10).toFixed(1)}%</small></button>`).join('');
+    let marks = 0; classes.forEach((k, c) => { marks += n[c] * box * k.markX; });
+    const L = window.LIVE; L.count($('th-spent'), 1000 * box); L.count($('th-marks'), marks); L.count($('th-desk'), marks * C.deskRate);
+    const scan = document.querySelector('.th-scan'); scan.classList.remove('go'); void scan.offsetWidth; scan.classList.add('go');
   }
   renderLadder();
 
@@ -53,6 +70,7 @@
     const first = picked === null; picked = name;
     document.querySelectorAll('#rows tr').forEach((x) => x.classList.toggle('lit', x.dataset.name === name));
     document.querySelectorAll('#field i').forEach((x) => x.classList.toggle('on', x.dataset.name === name));
+    document.querySelectorAll('#field-key button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.name === name));
     const put = () => {
       $('demo-slab').src = slabOf(k.name);
       $('result').textContent = k.work || k.name; $('result').classList.toggle('hot', k.stars > 0);
@@ -68,7 +86,18 @@
   rowsEl.addEventListener('pointerover', (e) => { const tr = e.target.closest('tr'); if (tr) pick(tr.dataset.name, true); });
   rowsEl.addEventListener('focusin', (e) => { const tr = e.target.closest('tr'); if (tr) pick(tr.dataset.name, true); });
   rowsEl.addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (tr) pick(tr.dataset.name, true); });
-  $('field').addEventListener('pointerover', (e) => { if (e.target.dataset.name && e.target.dataset.name !== classes[0].name) pick(e.target.dataset.name, true); });
+  // Each dot is a box: hovering one says which, and what it held.
+  const tip = $('th-tip'), stageEl = document.querySelector('.th-stage');
+  $('field').addEventListener('pointerover', (e) => {
+    const d = e.target; if (!d.dataset.name) return;
+    const k = classes.find((c) => c.name === d.dataset.name), r = d.getBoundingClientRect(), s = stageEl.getBoundingClientRect();
+    tip.hidden = false; tip.innerHTML = `Box ${Number(d.dataset.i) + 1} · <b>${k.name} ${GRADE[k.name]}</b> · ${fmt(box * k.markX)} HYPE`; tip.className = 'th-tip c' + classes.indexOf(k);
+    tip.style.left = Math.max(70, Math.min(s.width - 70, r.left - s.left + r.width / 2)) + 'px'; tip.style.top = (r.top - s.top) + 'px';
+    if (k !== classes[0]) pick(k.name, true);
+  });
+  $('field').addEventListener('pointerleave', () => { tip.hidden = true; });
+  $('field-key').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.name, true); });
+  $('th-deal').onclick = () => deal(true); $('th-avg').onclick = () => deal(false);
   pick(classes[classes.length - 1].name);
   if (!still) { let n = classes.length - 1; auto = setInterval(() => { n = (n + 1) % classes.length; pick(classes[n].name); }, 4200); }
 
